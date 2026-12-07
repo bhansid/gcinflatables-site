@@ -41,6 +41,15 @@ function ctaFor(m) {
   if (m.status === 'in_stock') return { label: `Book your ${m.name}`, href: `/book/?sku=${m.sku}`, note: 'In stock' };
   return { label: `Pre-book your ${m.name}`, href: `/book/?sku=${m.sku}`, note: 'Made to order' };
 }
+// What each range IS, in the words people search for (Google Ads Keyword Planner, AU, Dec 2026).
+const SEO = {
+  cadet: { type: 'Roll-up inflatable dinghy', h1: 'Cadet roll-up inflatable dinghy', title: 'Cadet Roll-Up Inflatable Dinghy for Sale | from $1,765', kw: 'inflatable dinghy' },
+  stinger: { type: 'Aluminium RIB and inflatable tender', h1: 'Stinger aluminium RIB and inflatable tender', title: 'Stinger Aluminium RIB & Inflatable Tender for Sale', kw: 'RIB tender' },
+  sniper: { type: 'Inflatable fishing boat with flat floor', h1: 'Sniper inflatable fishing boat', title: 'Sniper Inflatable Fishing Boat (Flat-Floor RIB) for Sale', kw: 'inflatable fishing boat' },
+  assault: { type: 'Stand-up console RIB', h1: 'Assault stand-up console RIB', title: 'Assault Console RIB Boat for Sale | 4.2–6.2 m', kw: 'RIB boat' },
+  raptor: { type: 'Premium sports-console RIB', h1: 'Raptor premium console RIB', title: 'Raptor Premium RIB Boat for Sale | 3.3–8.6 m', kw: 'premium RIB' },
+  paddleboard: { type: 'Inflatable stand-up paddleboard', h1: 'Inflatable stand-up paddleboard', title: 'Inflatable Stand-Up Paddleboard 11ft | $890', kw: 'inflatable paddleboard' },
+};
 const STATUS = { in_stock: 'In stock', made_to_order: 'Made to order', coming_soon: 'Coming soon' };
 
 function modelCard(m) {
@@ -63,8 +72,8 @@ function familyCard(f) {
   return `<article class="card family" data-uses="${f.uses.join(' ')}">
   ${media(f.slug, f.name, true)}
   <div class="card-body">
-    <span class="eyebrow">${esc(f.label)}</span>
-    <h3 style="font-size:28px">${esc(f.name)}</h3>
+    <span class="eyebrow">${esc(SEO[f.slug].type)}</span>
+    <h3 style="font-size:28px">${esc(f.name)} <span class="muted" style="font:500 16px var(--body)">· ${esc(f.label.replace(/^The /, ''))}</span></h3>
     <p><strong>Best for:</strong> ${esc(f.best)}.</p>
     <ul class="ticks-list">${f.whys.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
     <div class="row" style="margin-top:6px"><span class="chip">${sizeCount(f)} size${sizeCount(f) > 1 ? 's' : ''}</span><span class="muted small">From <strong style="color:var(--ink)">${money(fromPrice(f))}</strong></span></div>
@@ -99,9 +108,9 @@ const F = {
 
 /* ---------- layout ---------- */
 const NAV = [['/boats/', 'Our boats'], ['/uses/', 'By activity'], ['/find-my-boat/', 'Help me choose'], ['/payment-plans/', 'Payment plans'], ['/service/', 'Service'], ['/about/', 'About us']];
-function layout({ title, desc, path: p, body, scripts = [] }) {
+function layout({ title, desc, path: p, body, scripts = [], schema = [] }) {
   body = body.replace(/<(article|div|li|a) class="(card|info-card|step|head|review|expert)([ "])/g, (m, t, c, e) => `<${t} data-reveal class="${c}${e}`);
-  const full = title === site.name ? `${site.name} | Inflatable Boats Australia` : `${title} | ${site.name}`;
+  const full = title.includes('|') || title.length > 44 ? title : `${title} | ${site.name}`;
   return `<!doctype html>
 <html lang="en-AU">
 <head>
@@ -118,6 +127,7 @@ function layout({ title, desc, path: p, body, scripts = [] }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
+${schema.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n')}
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -160,6 +170,25 @@ ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </html>`;
 }
 
+/* ---------- structured data ---------- */
+const BUSINESS = {
+  '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': `${site.url}/#business`,
+  name: site.name, url: site.url, telephone: '+61 7 5630 4770', email: site.email,
+  description: 'Premium inflatable boats, RIBs, dinghies and tenders, built for Australian water and delivered Australia-wide.',
+  address: { '@type': 'PostalAddress', streetAddress: '5/247 Bayview Street', addressLocality: 'Runaway Bay', addressRegion: 'QLD', postalCode: '4216', addressCountry: 'AU' },
+  areaServed: 'AU', image: `${site.url}/images/og.jpg`, logo: `${site.url}/images/favicon.svg`,
+};
+const productSchema = (f) => {
+  const priced = f.models.filter((m) => m.price);
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: `${f.name} ${SEO[f.slug].type}`,
+    description: f.intro, brand: { '@type': 'Brand', name: site.name }, category: SEO[f.slug].type,
+    url: `${site.url}/boats/${f.slug}/`, image: `${site.url}/images/og.jpg`,
+    offers: { '@type': 'AggregateOffer', priceCurrency: 'AUD', lowPrice: Math.min(...priced.map((m) => m.price)), highPrice: Math.max(...priced.map((m) => m.price)), offerCount: priced.length, availability: priced.some((m) => m.status === 'in_stock') ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder', seller: { '@id': `${site.url}/#business` } },
+  };
+};
+const faqSchema = (list) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: list.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+
 /* ---------- pages ---------- */
 const pages = {};
 const page = (p, opts) => { pages[p] = layout({ path: p, ...opts }); };
@@ -183,15 +212,16 @@ const reviewsHtml = `<div class="row" style="justify-content:space-between;margi
 
 // Home
 page('/', {
-  title: site.name,
+  title: 'Inflatable Boats & RIBs for Sale Australia | GC Inflatables',
+  schema: [BUSINESS],
   scripts: ['/js/hero-video.js'],
-  desc: 'Stable, easy-to-own inflatable boats for fishing, family days, getting ashore from your yacht and exploring. Family business on the Gold Coast, delivered Australia-wide.',
+  desc: 'Premium inflatable boats, RIBs, dinghies and tenders for sale. Built for Australian water, from $1,765, delivered Australia-wide. Payment plans available.',
   body: `<section class="hero hero-video">${heroVideo()}<div class="wrap">
-  <div class="stack" style="gap:20px"><span class="eyebrow">Inflatable boats · made for Australian water</span>
-  <h1>${esc(site.tagline)}</h1>
-  <p class="lead">Stable, easy-to-own inflatable boats for fishing, family days, getting ashore from your yacht and exploring new places. Tell us how you'll use it and we'll help you pick the right one.</p>
+  <div class="stack" style="gap:20px"><span class="eyebrow">Gold Coast family business · Delivered Australia-wide</span>
+  <h1>Premium Inflatable Boats &amp; RIBs for Sale</h1>
+  <p class="lead">Inflatable dinghies, yacht tenders, fishing boats and rigid inflatable boats (RIBs) from 2 to 8.6 metres. Pick the right boat for your crew, engine and budget, and we'll deliver it anywhere in Australia.</p>
   <div class="row"><a class="btn btn-primary" href="/find-my-boat/">Help me choose a boat</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div>
-  <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
+  <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Boat and motor packages</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
   <div>${media('stinger', 'family on a Stinger 290, Broadwater')}</div>
 </div>
 <div class="wrap" style="padding-bottom:32px;position:relative;z-index:2"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
@@ -207,19 +237,19 @@ page('/', {
 </div></section>
 
 <section class="section sand" id="uses"><div class="wrap">
-  <div class="head"><h2>What will you use your boat for?</h2><p class="lead">Pick what sounds like you. We'll show you the boats that suit it best, and why.</p></div>
+  <div class="head"><h2>Shop inflatable boats by activity</h2><p class="lead">Pick what sounds like you. We'll show you the boats that suit it best, and why.</p></div>
   <div class="grid c3">${data.uses.map((u) => `<article class="card">${media(u.families[0], u.title)}<div class="card-body"><h3 style="font-size:24px">${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><ul class="ticks-list">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row" style="margin-top:auto"><span class="muted small">Best boats:</span>${u.families.map((s) => `<span class="chip">${FAM[s].name}</span>`).join('')}</div><a class="btn btn-primary btn-block" href="/uses/${u.slug}/">See boats for ${esc(u.title.toLowerCase())}</a></div></article>`).join('')}
   <div class="card" style="background:var(--deep);color:#fff;border:0"><div class="card-body" style="justify-content:center"><h3 style="font-size:24px">Something else in mind?</h3><p style="color:#D5DEE3">Diving, dog trips, a work boat, a houseboat tender… tell us and we'll suggest the right boat.</p><a class="btn btn-primary" href="/contact/?topic=callback">Talk to a boat expert</a></div></div></div>
 </div></section>
 
 <section class="section"><div class="wrap">
-  <div class="head"><h2>Our boats, explained simply</h2><p class="lead">Five ranges, from a boat that rolls into your car boot to a fully fitted boat for big water. Here's who each one is best for.</p></div>
+  <div class="head"><h2>Our inflatable boat and RIB range</h2><p class="lead">Five ranges, explained simply: from a dinghy that rolls into your car boot to a fully fitted boat for big water. Here's who each one is best for.</p></div>
   <div class="stack" style="gap:16px">${BOATS.map(familyCard).join('')}</div>
   <div style="margin-top:20px">${expertBand()}</div>
 </div></section>
 
 <section class="section sand"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:20px"><div class="head" style="margin:0"><h2>Ready to ship now</h2><p class="lead">These boats are in stock. Book today and we'll confirm delivery to your door.</p></div><a href="/boats/?show=in_stock"><strong>See all boats in stock →</strong></a></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:20px"><div class="head" style="margin:0"><h2>Inflatable boats in stock now</h2><p class="lead">These boats are in stock. Book today and we'll confirm delivery to your door.</p></div><a href="/boats/?show=in_stock"><strong>See all boats in stock →</strong></a></div>
   <div class="grid c4">${ALL.filter((m) => m.status === 'in_stock').slice(0, 4).map(modelCard).join('')}</div>
 </div></section>
 
@@ -268,11 +298,11 @@ page('/', {
 
 // Range
 page('/boats/', {
-  title: 'Inflatable boats for sale',
+  title: 'Inflatable Boats for Sale Australia | RIBs & Dinghies',
   desc: 'All GC inflatable boats in one place: fold-away boats, everyday small boats, fishing runabouts, family fun boats and premium boats. Filter by what you will use it for.',
   scripts: ['/js/range.js'],
   body: `<section class="section sand"><div class="wrap">
-  <div class="head"><h1>Our boats</h1><p class="lead">Five ranges, explained simply. Pick what you'll use it for to narrow it down.</p></div>
+  <div class="head"><h1>Inflatable boats and RIBs for sale</h1><p class="lead">Dinghies, tenders, fishing boats and console RIBs: five ranges, explained simply. Pick what you'll use it for to narrow it down.</p></div>
   <div class="row" role="group" aria-label="Filter by use" style="margin-bottom:20px">
     <button class="btn btn-line btn-sm" type="button" data-filter="" aria-pressed="true">All boats</button>
     ${[['family', 'Family days'], ['fishing', 'Fishing'], ['yacht', 'Yacht owners'], ['camping', 'Camping'], ['watersports', 'Water sports']].map(([v, l]) => `<button class="btn btn-line btn-sm" type="button" data-filter="${v}" aria-pressed="false">${l}</button>`).join('')}
@@ -293,11 +323,12 @@ for (const f of data.families) {
   const variants = [...new Set(f.models.map((m) => m.variant))];
   const vTabs = variants.length > 1 ? `<div class="row" role="group" aria-label="Choose version" style="margin-bottom:16px">${variants.map((v, i) => `<button class="btn btn-line btn-sm" type="button" data-variant="${esc(v)}" aria-pressed="${i === 0}">${esc(v)}</button>`).join('')}</div>${f.variantNote ? `<p class="muted" style="margin-bottom:16px">${esc(f.variantNote)}</p>` : ''}` : '';
   page(`/boats/${f.slug}/`, {
-    title: `${f.name}: ${f.label.replace(/^The /, '')}`,
-    desc: `${f.name} inflatable boats from ${money(fromPrice(f))}. Best for ${f.best}. ${f.whys[0]}.`,
+    title: SEO[f.slug].title,
+    schema: [productSchema(f)],
+    desc: `${SEO[f.slug].type} from ${money(fromPrice(f))}. Best for ${f.best}. ${f.whys[0]}. Delivered Australia-wide.`,
     scripts: ['/js/family.js'],
     body: `<section class="hero"><div class="wrap">
-  <div class="stack" style="gap:18px"><a href="/boats/" style="color:#FFB07F;font-weight:600">← All boats</a><span class="eyebrow">${esc(f.label)}</span><h1>${esc(f.name)}</h1>
+  <div class="stack" style="gap:18px"><a href="/boats/" style="color:#FFB07F;font-weight:600">← All boats</a><span class="eyebrow">${esc(f.label)}</span><h1>${esc(SEO[f.slug].h1)}</h1>
   <p class="lead">${esc(f.intro)}</p>
   <p style="color:#fff"><strong>Best for:</strong> ${esc(f.best)}.</p>
   <div class="row"><a class="btn btn-primary" href="#sizes">See sizes and prices</a><a class="btn btn-ghost" href="/contact/?topic=callback&boat=${encodeURIComponent(f.name)}">Talk to a boat expert</a></div></div>
@@ -331,17 +362,25 @@ ${f.guides.length ? `<section class="section"><div class="wrap"><div class="head
 
 // Use-case pages
 page('/uses/', {
-  title: 'What will you use your boat for?',
+  title: 'Inflatable Boats by Activity: Fishing, Family, Tenders, Camping',
   desc: 'Find the right inflatable boat for family days, fishing, getting ashore from your yacht, camping trips or water sports.',
-  body: `<section class="section sand"><div class="wrap"><div class="head"><h1>What will you use your boat for?</h1><p class="lead">Pick what sounds like you.</p></div>
+  body: `<section class="section sand"><div class="wrap"><div class="head"><h1>Inflatable boats by activity</h1><p class="lead">Pick what sounds like you.</p></div>
   <div class="grid c3">${data.uses.map((u) => `<a class="card" href="/uses/${u.slug}/" style="text-decoration:none;color:inherit">${media(u.families[0], u.title)}<div class="card-body"><h3>${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><strong style="color:var(--teal)">See boats →</strong></div></a>`).join('')}</div>
   <div style="margin-top:20px">${expertBand('Something else in mind?')}</div></div></section>`,
 });
+const USE_SEO = {
+  'family-days': ['Inflatable Boats & RIBs for Family Days Out', 'Inflatable boats for family days out'],
+  'fishing': ['Inflatable Fishing Boats for Sale | Creeks, Rivers & Bays', 'Inflatable fishing boats'],
+  'yacht-tenders': ['Inflatable Tenders & Dinghies for Yachts', 'Inflatable tenders and dinghies for your yacht'],
+  'camping': ['Portable Roll-Up Inflatable Boats for Camping', 'Portable inflatable boats for camping and caravans'],
+  'water-sports': ['RIB Boats for Water Sports & Coastal Trips', 'RIB boats for water sports and exploring'],
+};
+data.uses.forEach((u) => { [u.seoTitle, u.h1] = USE_SEO[u.slug]; });
 for (const u of data.uses) {
   page(`/uses/${u.slug}/`, {
-    title: `Inflatable boats for ${u.title.toLowerCase()}`,
+    title: u.seoTitle,
     desc: `${u.d} The best GC inflatable boats for ${u.title.toLowerCase()}, and why.`,
-    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/uses/" style="color:#FFB07F;font-weight:600">← All uses</a><h1>${esc(u.title)}</h1><p class="lead">${esc(u.d)}</p><ul class="ticks-list" style="color:#fff">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row"><a class="btn btn-primary" href="#picks">See our picks</a><a class="btn btn-ghost" href="/find-my-boat/">Help me choose</a></div></div><div>${media(u.families[0], u.title)}</div></div></section>
+    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/uses/" style="color:#FFB07F;font-weight:600">← All activities</a><h1>${esc(u.h1)}</h1><p class="lead">${esc(u.d)}</p><ul class="ticks-list" style="color:#fff">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row"><a class="btn btn-primary" href="#picks">See our picks</a><a class="btn btn-ghost" href="/find-my-boat/">Help me choose</a></div></div><div>${media(u.families[0], u.title)}</div></div></section>
 <section class="section sand" id="picks"><div class="wrap"><div class="head"><h2>Our top picks</h2><p class="lead">The sizes most people choose for this.</p></div><div class="grid c3">${u.picks.map((s) => BY_SKU[s]).filter(Boolean).map(modelCard).join('')}</div></div></section>
 <section class="section"><div class="wrap"><div class="head"><h2>The best ranges for ${esc(u.title.toLowerCase())}</h2></div><div class="stack" style="gap:16px">${u.families.map((s) => familyCard(FAM[s])).join('')}</div><div style="margin-top:20px">${expertBand()}</div></div></section>`,
   });
@@ -360,7 +399,7 @@ page('/book/', {
 });
 
 // Finder, compare, saved
-page('/find-my-boat/', { title: 'Help me choose a boat', desc: 'Answer 7 quick questions and we will match you to the right GC inflatable boat, with the reasons it fits.', scripts: ['/js/finder.js'], body: '<section class="finder"><div id="finder" class="wrap" style="padding-bottom:20px"><p style="padding:40px 0">Loading the boat finder…</p></div></section>' });
+page('/find-my-boat/', { title: 'Which Inflatable Boat Should I Buy? Boat Finder Quiz', desc: 'Answer 7 quick questions and we will match you to the right GC inflatable boat, with the reasons it fits.', scripts: ['/js/finder.js'], body: '<section class="finder"><div id="finder" class="wrap" style="padding-bottom:20px"><p style="padding:40px 0">Loading the boat finder…</p></div></section>' });
 page('/compare/', { title: 'Compare boats', desc: 'Compare up to 3 GC inflatable boats side by side.', scripts: ['/js/compare.js'], body: '<section class="section"><div class="wrap"><div class="head"><h1>Compare boats</h1><p class="lead">Up to 3 side by side. Differences are highlighted.</p></div><div id="compare-root"></div></div></section>' });
 page('/saved/', { title: 'Saved boats', desc: 'Your saved GC inflatable boats.', scripts: ['/js/saved.js'], body: `<section class="section"><div class="wrap"><div class="head"><h1>Your saved boats</h1><p class="lead">Saved on this device. Email the list to yourself or share it with your partner.</p></div><div id="saved-root" class="grid c3"></div><div id="saved-actions" class="row" style="margin-top:20px"></div><div style="margin-top:28px;max-width:520px" class="info-card"><h3>Email me my list</h3>${form('saved-list', F.email + F.postcode, 'Send my list', '<input type="hidden" name="boat" data-saved-field>')}</div></div></section>` });
 
@@ -434,7 +473,7 @@ page('/about/', {
 
 // Contact
 page('/contact/', {
-  title: 'Contact us',
+  title: 'Contact GC Inflatables | Inflatable Boats Gold Coast',
   desc: `Call GC Inflatables on ${site.phone}, email ${site.email}, or visit us at Runaway Bay on the Gold Coast.`,
   scripts: ['/js/contact.js'],
   body: `<section class="section sand"><div class="wrap grid c2" style="gap:28px">
@@ -445,11 +484,11 @@ page('/contact/', {
 });
 
 // FAQ
-page('/faq/', { title: 'Frequently asked questions', desc: 'Answers to common questions about inflatable boats, licences, delivery, payment plans and warranty.', body: `<section class="section sand"><div class="wrap" style="max-width:820px"><div class="head"><h1>Common questions</h1><p class="lead">Can't see yours? Call ${site.phone}.</p></div><div class="stack" style="gap:10px">${faqHtml([...FAQS, ['Do you sell accessories?', 'Yes: covers, anchors, pumps, rod holders, shade tops and more. Ask us what suits your boat.'], ['Can I see a boat in person?', 'Yes. Visit us at Runaway Bay or one of our dealers.']])}</div><div style="margin-top:24px">${expertBand('Still have a question?')}</div></div></section>` });
+page('/faq/', { title: 'Inflatable Boat FAQs: Licences, Delivery, Payment Plans', schema: [faqSchema(FAQS)], desc: 'Answers to common questions about inflatable boats, licences, delivery, payment plans and warranty.', body: `<section class="section sand"><div class="wrap" style="max-width:820px"><div class="head"><h1>Common questions</h1><p class="lead">Can't see yours? Call ${site.phone}.</p></div><div class="stack" style="gap:10px">${faqHtml([...FAQS, ['Do you sell accessories?', 'Yes: covers, anchors, pumps, rod holders, shade tops and more. Ask us what suits your boat.'], ['Can I see a boat in person?', 'Yes. Visit us at Runaway Bay or one of our dealers.']])}</div><div style="margin-top:24px">${expertBand('Still have a question?')}</div></div></section>` });
 
 // Beginner's guide
 page('/beginners-guide/', {
-  title: "Beginner's guide to inflatable boats",
+  title: "Beginner's Guide to Inflatable Boats and RIBs",
   desc: 'New to inflatable boats? What they are, the different types, sizes, engines, licences and how to choose.',
   body: `<section class="section"><div class="wrap" style="max-width:820px"><div class="stack" style="gap:22px">
   <span class="eyebrow">Beginner's guide</span><h1>Inflatable boats, explained simply</h1>
