@@ -103,7 +103,7 @@
 
   const next = () => { s.step = s.editing ? Q.length : s.step + 1; render(); window.scrollTo(0, 0); };
   function setAns(key, v) { s[key] = v; s.done[key] = true; s.override = null; next(); }
-  const pic = (m) => `<div class="media light" style="aspect-ratio:16/10"><span class="slot">Photo: ${esc(m.fullName)}</span>${svg(m)}</div>`;
+  const pic = (m) => (D.fam[m.family].image ? `<div class="media light photo" style="aspect-ratio:4/3"><img src="${D.fam[m.family].image}" alt="${esc(m.fullName)}" loading="lazy"></div>` : `<div class="media light" style="aspect-ratio:16/10"><span class="slot">Photo: ${esc(m.fullName)}</span>${svg(m)}</div>`);
   const svg = (m) => GCArt(m.family, { hypalon: m.variant === 'Hypalon' });
   const labelOf = (key) => { const q = Q.find((x) => x.key === key); const o = q && q.opts && q.opts.find((x) => x[0] === s[key]); return o ? o[1] : ''; };
   function chips() {

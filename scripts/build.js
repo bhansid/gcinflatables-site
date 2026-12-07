@@ -24,12 +24,21 @@ const sizeCount = (f) => new Set(f.models.map((m) => m.size)).size;
 const imgExists = (rel) => fs.existsSync(path.join(ROOT, 'src/images', rel));
 const boatArt = require('../src/js/art.js');
 const boatSvg = (slug, hyp) => boatArt(slug, { hypalon: hyp });
-// Uses a real photo from src/images/boats/<slug>.jpg when it exists, else a drawn placeholder.
-function media(slug, alt, light = false, hyp = false) {
-  const file = `boats/${slug}.jpg`;
-  if (imgExists(file)) return `<div class="media${light ? ' light' : ''}"><img src="/images/${file}" alt="${esc(alt)}" loading="lazy"></div>`;
+// Real images from src/images/boats/: <slug>.webp (studio product shot, 4:3) and <slug>-scene.webp (on the water, 16:9),
+// each with a -sm version for phones. Falls back to a drawn boat with a "Photo:" label.
+const findImg = (base) => ['webp', 'jpg', 'png'].map((x) => `boats/${base}.${x}`).find(imgExists);
+function imgTag(file, alt, sizes, eager) {
+  const sm = file.replace(/\.(\w+)$/, '-sm.$1');
+  const srcset = imgExists(sm) ? ` srcset="/images/${sm} 960w, /images/${file} 1920w" sizes="${sizes}"` : '';
+  return `<img src="/images/${file}"${srcset} alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+}
+function media(slug, alt, light = false, hyp = false, eager = false) {
+  const product = findImg(slug), scene = findImg(`${slug}-scene`);
+  if (light && product) return `<div class="media light photo">${imgTag(product, alt, '(min-width:1024px) 400px, 100vw', eager)}</div>`;
+  if (!light && (scene || product)) return `<div class="media photo${scene ? '' : ' light'}">${imgTag(scene || product, alt, '(min-width:1024px) 600px, 100vw', eager)}</div>`;
   return `<div class="media${light ? ' light' : ''}">${boatSvg(slug, hyp)}<div class="water"></div><span class="slot">Photo: ${esc(alt)}</span></div>`;
 }
+const familyImage = (slug) => { const f = findImg(slug); return f ? `/images/${f.replace(/\.(\w+)$/, imgExists(f.replace(/\.(\w+)$/, '-sm.$1')) ? '-sm.$1' : '.$1')}` : null; };
 // Real water video behind the home hero, with a dark gradient so text stays readable.
 function heroVideo() {
   const local = fs.existsSync(path.join(ROOT, 'src/videos/hero.mp4'));
@@ -254,7 +263,7 @@ page('/', {
   <p class="lead">Inflatable dinghies, yacht tenders, fishing boats and rigid inflatable boats (RIBs) from 2 to 8.6 metres. Pick the right boat for your crew, engine and budget, and we'll deliver it anywhere in Australia.</p>
   <div class="row"><a class="btn btn-primary" href="/find-my-boat/">Help me choose a boat</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div>
   <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Boat and motor packages</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
-  <div>${media('stinger', 'family on a Stinger 290, Broadwater')}</div>
+  <div>${media('stinger', 'GC Stinger inflatable boat on calm water at golden hour', false, false, true)}</div>
 </div>
 <div class="wrap" style="padding-bottom:32px;position:relative;z-index:2"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
 
@@ -369,7 +378,7 @@ for (const f of data.families) {
   <p class="lead">${esc(f.intro)}</p>
   <p style="color:#fff"><strong>Best for:</strong> ${esc(f.best)}.</p>
   <div class="row"><a class="btn btn-primary" href="#sizes">See sizes and prices</a><a class="btn btn-ghost" href="/contact/?topic=callback&boat=${encodeURIComponent(f.name)}">Talk to a boat expert</a></div></div>
-  <div>${media(f.slug, f.name)}</div></div></section>
+  <div>${media(f.slug, `${f.name} ${SEO[f.slug].type}`, false, false, true)}</div></div></section>
 
 <section class="section"><div class="wrap grid c2" style="gap:28px">
   <div class="stack"><h2>Why people choose the ${esc(f.name)}</h2><ul class="ticks-list" style="font-size:17px">${f.whys.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${f.notFor ? `<p class="muted"><strong>Not the right fit for:</strong> ${esc(f.notFor)}</p>` : ''}</div>
@@ -614,7 +623,7 @@ copyDir(path.join(ROOT, 'src/images'), path.join(DIST, 'images'));
 copyDir(path.join(ROOT, 'src/admin'), path.join(DIST, 'admin'));
 copyDir(path.join(ROOT, 'src/videos'), path.join(DIST, 'videos'));
 fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
-fs.copyFileSync(path.join(ROOT, 'data/boats.json'), path.join(DIST, 'data/boats.json'));
+fs.writeFileSync(path.join(DIST, 'data/boats.json'), JSON.stringify({ ...data, families: data.families.map((f) => ({ ...f, image: familyImage(f.slug) })) }));
 const AI_BOTS = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'DuckDuckBot'];
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `# GC Inflatables: search engines and AI assistants are welcome.\n${AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /thank-you/\n\nSitemap: ${site.url}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, `${site.indexNowKey}.txt`), site.indexNowKey);
