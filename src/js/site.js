@@ -1,0 +1,100 @@
+// Shared site behaviour: menu, SOS sheet, saved boats, compare tray, enquiry forms.
+(function () {
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
+  };
+  window.GC = window.GC || {};
+  GC.store = store;
+  GC.money = (n) => (n == null ? 'Price soon' : '$' + Number(n).toLocaleString('en-AU'));
+  let boatsPromise;
+  GC.boats = () => (boatsPromise = boatsPromise || fetch('/data/boats.json').then((r) => r.json()).then((d) => {
+    d.all = d.families.flatMap((f) => f.models);
+    d.bySku = Object.fromEntries(d.all.map((m) => [m.sku, m]));
+    d.fam = Object.fromEntries(d.families.map((f) => [f.slug, f]));
+    return d;
+  }));
+
+  // Mobile menu
+  const menuBtn = document.querySelector('.menu-btn');
+  const nav = document.getElementById('nav');
+  if (menuBtn && nav) menuBtn.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+
+  // SOS sheet
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+    const d = document.getElementById(b.dataset.open);
+    if (d && d.showModal) d.showModal(); else location.href = '/help/';
+  }));
+  document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+
+  // Saved boats
+  function renderFavs() {
+    const favs = store.get('gc-saved');
+    document.querySelectorAll('[data-fav]').forEach((b) => b.setAttribute('aria-pressed', String(favs.includes(b.dataset.fav))));
+    document.querySelectorAll('[data-count="fav"]').forEach((c) => { c.textContent = favs.length; c.dataset.zero = String(favs.length === 0); });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fav]');
+    if (!b) return;
+    const sku = b.dataset.fav;
+    const favs = store.get('gc-saved');
+    store.set('gc-saved', favs.includes(sku) ? favs.filter((s) => s !== sku) : favs.concat(sku));
+    renderFavs();
+  });
+  GC.renderFavs = renderFavs;
+
+  // Compare tray (max 3)
+  const tray = document.getElementById('tray');
+  function renderTray() {
+    const list = store.get('gc-compare');
+    document.querySelectorAll('[data-compare]').forEach((b) => { b.textContent = list.includes(b.dataset.compare) ? '✓ Added to compare' : '+ Compare'; });
+    if (!tray) return;
+    tray.classList.toggle('show', list.length > 0 && !location.pathname.startsWith('/compare'));
+    GC.boats().then((d) => {
+      const names = list.map((s) => d.bySku[s] && d.bySku[s].fullName).filter(Boolean);
+      tray.querySelector('[data-tray-text]').textContent = `Comparing ${names.length}: ${names.join(' · ')}`;
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-compare]');
+    if (!b) return;
+    const sku = b.dataset.compare;
+    const list = store.get('gc-compare');
+    store.set('gc-compare', list.includes(sku) ? list.filter((s) => s !== sku) : list.concat(sku).slice(-3));
+    renderTray();
+  });
+  const clear = document.querySelector('[data-tray-clear]');
+  if (clear) clear.addEventListener('click', () => { store.set('gc-compare', []); renderTray(); });
+  GC.renderTray = renderTray;
+
+  // Enquiry forms -> /api/enquiry
+  document.querySelectorAll('form[data-enquiry]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = form.querySelector('.form-msg');
+      const btn = form.querySelector('button[type=submit]');
+      const missing = [...form.querySelectorAll('[required]')].filter((i) => !i.value.trim());
+      if (missing.length) { msg.className = 'form-msg err'; msg.textContent = 'Please fill in the highlighted fields.'; missing[0].focus(); return; }
+      const body = Object.fromEntries(new FormData(form).entries());
+      body.type = form.dataset.enquiry;
+      body.page = location.pathname;
+      btn.disabled = true; msg.className = 'form-msg'; msg.textContent = 'Sending…';
+      try {
+        const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error(await r.text());
+        if (body.type === 'newsletter') { msg.className = 'form-msg ok'; msg.textContent = "You're subscribed. Thanks!"; form.reset(); }
+        else location.href = '/thank-you/?type=' + encodeURIComponent(body.type);
+      } catch (err) {
+        msg.className = 'form-msg err';
+        msg.textContent = 'Sorry, that did not send. Please call us on 07 5630 4770.';
+      } finally { btn.disabled = false; }
+    });
+  });
+
+  renderFavs();
+  renderTray();
+})();

@@ -1,0 +1,20 @@
+{
+  "name": "GC Inflatables",
+  "tagline": "Explore the water differently.",
+  "url": "https://gcinflatables.com.au",
+  "phone": "07 5630 4770",
+  "phoneHref": "tel:0756304770",
+  "email": "sales@gcinflatables.com.au",
+  "address": ["5/247 Bayview Street", "Runaway Bay QLD 4216"],
+  "hours": "[Opening hours to confirm with Jason]",
+  "dealers": [
+    { "name": "Gold Coast Inflatable Boats", "address": "5/247 Bayview Street, Runaway Bay QLD 4216", "phone": "07 5630 4770", "email": "Jason@goldcoastinflatableboats.com.au" },
+    { "name": "TR Marine", "address": "4 Curtis Road, Mulgrave NSW 2756", "phone": "02 4577 3522", "email": "Ian@trmarine.com.au" }
+  ],
+  "booking": {
+    "_note": "Deposit rules are placeholders until Jason confirms. Prices come from data/boats.json and are re-checked on the server.",
+    "depositPercent": 20,
+    "minDeposit": 500,
+    "depositOnlyAbove": 15000
+  }
+}

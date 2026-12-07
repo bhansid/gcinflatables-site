@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GC Inflatables admin</title>
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<main class="section"><div class="wrap stack" style="gap:18px">
+  <h1 style="font-size:32px">Orders and enquiries</h1>
+  <form class="f" id="login" style="max-width:420px">
+    <label class="fl">Admin password<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn btn-primary" type="submit">Open</button>
+    <p class="form-msg" id="login-msg" role="status"></p>
+  </form>
+  <div id="panel" hidden class="stack" style="gap:14px">
+    <div class="row">
+      <button class="btn btn-line btn-sm" data-store="orders" aria-pressed="true">Orders</button>
+      <button class="btn btn-line btn-sm" data-store="enquiries" aria-pressed="false">Enquiries</button>
+      <input type="search" id="q" placeholder="Search name, email, boat…" class="fl" style="min-height:44px;border:1.5px solid #C9C2B4;border-radius:10px;padding:0 12px;flex:1;min-width:200px">
+      <button class="btn btn-line btn-sm" id="csv">Download CSV</button>
+      <button class="link-btn" id="logout">Log out</button>
+    </div>
+    <p class="muted small" id="summary"></p>
+    <div class="table-wrap"><table class="t admin-table"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  </div>
+</div></main>
+<script>
+(function () {
+  let pw = sessionStorage.getItem('gc-admin') || '';
+  let store = 'orders', rows = [];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COLS = {
+    orders: [['createdAt', 'Date'], ['status', 'Status'], ['boat', 'Boat'], ['paymentType', 'Type'], ['amount', 'Charged $'], ['balance', 'Balance $'], ['customer.name', 'Name'], ['customer.email', 'Email'], ['customer.phone', 'Phone'], ['customer.postcode', 'Postcode']],
+    enquiries: [['createdAt', 'Date'], ['status', 'Status'], ['type', 'Type'], ['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['postcode', 'Postcode'], ['boat', 'Boat'], ['topic', 'Topic'], ['issue', 'Issue'], ['location', 'Location'], ['message', 'Message']],
+  };
+  const STATUSES = { orders: ['checkout_started', 'paid', 'awaiting_payment', 'payment_failed', 'abandoned', 'delivery_booked', 'delivered', 'cancelled'], enquiries: ['new', 'contacted', 'quoted', 'won', 'closed'] };
+  const get = (o, p) => p.split('.').reduce((a, k) => (a ? a[k] : undefined), o);
+  async function api(path, opts) {
+    const r = await fetch(path, { ...opts, headers: { authorization: 'Bearer ' + pw, 'content-type': 'application/json' } });
+    if (r.status === 401) throw new Error('auth');
+    return r;
+  }
+  async function load() {
+    const r = await api('/api/admin-data?store=' + store);
+    rows = (await r.json()).rows;
+    draw();
+  }
+  function draw() {
+    const q = document.getElementById('q').value.toLowerCase();
+    const list = rows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+    const cols = COLS[store];
+    document.getElementById('th').innerHTML = '<tr>' + cols.map((c) => '<th>' + c[1] + '</th>').join('') + '</tr>';
+    document.getElementById('tb').innerHTML = list.map((r) => '<tr>' + cols.map(([k]) => {
+      if (k === 'status') return '<td><select data-id="' + esc(r.id) + '">' + STATUSES[store].concat(STATUSES[store].includes(r.status) ? [] : [r.status]).map((s) => '<option' + (s === r.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></td>';
+      let v = get(r, k);
+      if (k === 'createdAt' && v) v = new Date(v).toLocaleString('en-AU');
+      return '<td>' + esc(v) + '</td>';
+    }).join('') + '</tr>').join('');
+    const paid = store === 'orders' ? rows.filter((r) => r.status === 'paid').reduce((a, r) => a + (r.amountPaid || r.amount || 0), 0) : 0;
+    document.getElementById('summary').textContent = list.length + ' ' + store + (store === 'orders' ? ' · $' + paid.toLocaleString('en-AU') + ' paid' : '');
+    document.querySelectorAll('#tb select').forEach((s) => s.onchange = async () => {
+      await api('/api/admin-data', { method: 'PATCH', body: JSON.stringify({ store, id: s.dataset.id, status: s.value }) });
+      rows.find((r) => r.id === s.dataset.id).status = s.value;
+    });
+  }
+  async function open() {
+    try { await load(); document.getElementById('login').hidden = true; document.getElementById('panel').hidden = false; }
+    catch (e) { sessionStorage.removeItem('gc-admin'); document.getElementById('login-msg').className = 'form-msg err'; document.getElementById('login-msg').textContent = e.message === 'auth' ? 'Wrong password.' : 'Could not load data.'; }
+  }
+  document.getElementById('login').onsubmit = (e) => { e.preventDefault(); pw = document.getElementById('pw').value; sessionStorage.setItem('gc-admin', pw); open(); };
+  document.querySelectorAll('[data-store]').forEach((b) => b.onclick = () => { store = b.dataset.store; document.querySelectorAll('[data-store]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); load(); });
+  document.getElementById('q').oninput = draw;
+  document.getElementById('csv').onclick = async () => {
+    const r = await api('/api/admin-data?format=csv&store=' + store);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'gc-' + store + '.csv'; a.click();
+  };
+  document.getElementById('logout').onclick = () => { sessionStorage.removeItem('gc-admin'); location.reload(); };
+  if (pw) open();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  node_bundler = "esbuild"
+  directory = "netlify/functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self)"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+# Old site addresses -> new pages
+[[redirects]]
+  from = "/aboutpage/*"
+  to = "/about/"
+  status = 301
+[[redirects]]
+  from = "/shop/*"
+  to = "/boats/"
+  status = 301
+[[redirects]]
+  from = "/shoppage/*"
+  to = "/boats/"
+  status = 301
+[[redirects]]
+  from = "/product/cadet/*"
+  to = "/boats/cadet/"
+  status = 301
+[[redirects]]
+  from = "/product/stinger/*"
+  to = "/boats/stinger/"
+  status = 301
+[[redirects]]
+  from = "/product/sniper/*"
+  to = "/boats/sniper/"
+  status = 301
+[[redirects]]
+  from = "/product/assault-420-620/*"
+  to = "/boats/assault/"
+  status = 301
+[[redirects]]
+  from = "/Assault*"
+  to = "/boats/assault/"
+  status = 301
+[[redirects]]
+  from = "/product/raptor/*"
+  to = "/boats/raptor/"
+  status = 301
+[[redirects]]
+  from = "/faqspage/*"
+  to = "/faq/"
+  status = 301
+[[redirects]]
+  from = "/contactpage/*"
+  to = "/contact/"
+  status = 301
+[[redirects]]
+  from = "/gallery/*"
+  to = "/boats/"
+  status = 301
+[[redirects]]
+  from = "/privacy-policy/*"
+  to = "/privacy/"
+  status = 301

@@ -1,0 +1,16 @@
+{
+  "name": "gc-inflatables-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GC Inflatables website: static pages built from the spec sheet, Stripe checkout and Netlify Functions backend.",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "npm run build && netlify dev"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0",
+    "stripe": "^17.5.0"
+  }
+}
