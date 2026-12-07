@@ -1,0 +1,122 @@
+{
+  "_note": "Area pages at /inflatable-boats/<slug>/. Each must stay genuinely local (waterways, rules, how to get the boat) so Google treats it as useful, not a copy. State authorities checked against the AMSA list of marine safety agencies, Dec 2026.",
+  "authorities": {
+    "QLD": "Maritime Safety Queensland",
+    "NSW": "Transport for NSW (Maritime)",
+    "VIC": "Safe Transport Victoria",
+    "TAS": "Marine and Safety Tasmania (MAST)",
+    "SA": "the Department for Infrastructure and Transport",
+    "WA": "the Department of Transport WA",
+    "NT": "the Department of Infrastructure, Planning and Logistics"
+  },
+  "places": [
+    {
+      "slug": "gold-coast", "city": "Gold Coast", "state": "QLD", "home": true,
+      "intro": "GC Inflatables is a Gold Coast family business, based at Runaway Bay on the Broadwater. You can see the boats in person, take one for a look on the water, and pick yours up from our showroom.",
+      "waters": [["The Broadwater", "Calm, sheltered water for families, fishing and getting to know your boat."], ["South Stradbroke Island", "Beach your boat on the western side for a swim and a picnic."], ["Coomera and Nerang rivers", "Quiet rivers for fishing and exploring by small boat."], ["Tallebudgera and Currumbin creeks", "Shallow creeks where a light inflatable is easy to launch."], ["The Seaway", "The way out to sea. Only for bigger boats, good weather and experienced skippers."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP310PVC", "GCASS460HYP"],
+      "tip": "The Queensland sun is harsh on boats kept outside. If yours will live on a pontoon or davits, Hypalon tubes last longer.",
+      "getting": "Pick up from our Runaway Bay showroom at 5/247 Bayview Street, or we can deliver anywhere on the Gold Coast.",
+      "faqs": [["Can I see a boat in person on the Gold Coast?", "Yes. Visit our showroom at 5/247 Bayview Street, Runaway Bay. Call ahead on 07 5630 4770 so Jason or Bec can have the right boat ready."], ["What's the best inflatable boat for the Broadwater?", "For two to four people, a Stinger 290 is a great all-rounder. For stand-up fishing or bigger families, look at the Sniper 310 to 360."]]
+    },
+    {
+      "slug": "brisbane", "city": "Brisbane", "state": "QLD",
+      "intro": "From the Brisbane River to the islands of Moreton Bay, an inflatable boat is an easy way to get out on the water around Brisbane. We're about an hour south on the Gold Coast.",
+      "waters": [["Moreton Bay", "Huge, mostly sheltered bay with islands, sandbanks and great fishing."], ["Brisbane River", "Calm water through the city for cruising and fishing."], ["Pumicestone Passage", "Shallow, protected water between Bribie Island and the mainland."], ["Redland Bay islands", "Short hops to Coochiemudlo, Macleay and Russell islands."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP340PVC", "GCRAP420HYP"],
+      "tip": "Moreton Bay gets choppy when the afternoon sea breeze comes in. A solid-bottom boat like the Stinger or Sniper handles it far better than a roll-up.",
+      "getting": "Collect from Runaway Bay (about an hour's drive) or we deliver to your door in Brisbane. Delivery is quoted to your postcode.",
+      "faqs": [["Do you deliver inflatable boats to Brisbane?", "Yes. We deliver across Brisbane and South East Queensland, or you can collect from our Gold Coast showroom."], ["What size inflatable boat for Moreton Bay?", "For open parts of the bay, choose at least 2.9 m with a solid aluminium bottom, such as a Stinger 290 or Sniper 310."]]
+    },
+    {
+      "slug": "sunshine-coast", "city": "Sunshine Coast", "state": "QLD",
+      "intro": "Rivers, lakes and the Pumicestone Passage make the Sunshine Coast ideal for small boats. We deliver from our Gold Coast base.",
+      "waters": [["Noosa River and lakes", "Calm water that winds up to Lake Cootharaba and the Everglades."], ["Maroochy River", "Sheltered river for fishing and family days."], ["Pumicestone Passage", "Protected water between Caloundra and Bribie Island."], ["Mooloolaba Harbour", "Calm harbour water close to cafes and beaches."]],
+      "picks": ["GCCAD250PVC", "GCSTIN260PVC", "GCSNIP310PVC"],
+      "tip": "Noosa's upper river and lakes are shallow in places. A light boat with a small outboard is perfect.",
+      "getting": "Delivered to your door on the Sunshine Coast, with the cost quoted to your postcode before you pay.",
+      "faqs": [["Can I take an inflatable boat up the Noosa River?", "Yes. A light, shallow boat like the Cadet or a small Stinger is ideal. Check local speed limits and zones before you go."]]
+    },
+    {
+      "slug": "cairns", "city": "Cairns", "state": "QLD",
+      "intro": "Cairns has tropical inlets, islands and reef water on its doorstep. Our boats are built for strong sun and warm salt water.",
+      "waters": [["Trinity Inlet", "Sheltered water for fishing right next to the city."], ["Green and Fitzroy islands", "Popular island trips for bigger boats in good weather."], ["Barron River", "River fishing close to town."]],
+      "picks": ["GCSTIN290HYP", "GCSNIP340HYP", "GCRAP480HYP"],
+      "tip": "Far North Queensland sun is tough on boats. Choose Hypalon tubes, and be crocodile-wise in rivers and inlets: stay in the boat and keep hands out of the water.",
+      "getting": "We deliver to Cairns. Delivery is quoted to your postcode before you pay.",
+      "faqs": [["Is Hypalon worth it in Cairns?", "For a boat that lives outside in the tropics, yes. Hypalon tubes handle sun and heat much better over the years."]]
+    },
+    {
+      "slug": "townsville", "city": "Townsville", "state": "QLD",
+      "intro": "Townsville's sheltered bays and Magnetic Island make it a great base for an inflatable boat.",
+      "waters": [["Cleveland Bay", "Sheltered water off the city."], ["Magnetic Island", "Bays like Horseshoe and Radical Bay for bigger boats in good weather."], ["Ross River", "Calm river water through town."]],
+      "picks": ["GCSTIN290HYP", "GCSNIP310HYP", "GCASS460HYP"],
+      "tip": "Strong sun and crocodiles in rivers and creeks: choose Hypalon and stay croc-wise.",
+      "getting": "We deliver to Townsville, with the cost quoted to your postcode first.",
+      "faqs": [["Can I take an inflatable boat to Magnetic Island?", "In good weather and with the right size boat, yes. Choose a solid-bottom boat of at least 3.4 m, check the forecast and carry offshore safety gear."]]
+    },
+    {
+      "slug": "sydney", "city": "Sydney", "state": "NSW",
+      "intro": "Sydney Harbour, Pittwater and the Hawkesbury are some of Australia's best boating waters. You can see GC boats in person at our dealer TR Marine in Mulgrave.",
+      "waters": [["Sydney Harbour", "Busy but sheltered. Ideal for a tender or a day of exploring the beaches."], ["Pittwater", "Calm water, beaches and moorings: a favourite for yacht tenders."], ["Hawkesbury River", "Long, sheltered river for fishing and overnight trips."], ["Botany Bay and Port Hacking", "Fishing and family days south of the city."]],
+      "picks": ["GCSTIN260PVC", "GCSNIP340PVC", "GCRAP360HYP"],
+      "tip": "Sydney Harbour has heavy ferry and boat traffic. Stay alert, and keep well clear of ferries.",
+      "getting": "See boats at TR Marine, 4 Curtis Road, Mulgrave (02 4577 3522), or we deliver across Sydney.",
+      "faqs": [["Where can I see a GC inflatable boat in Sydney?", "At our dealer TR Marine, 4 Curtis Road, Mulgrave NSW. Call 02 4577 3522 before you visit."], ["Best inflatable tender for a yacht on Pittwater?", "Most yacht owners choose a Stinger 240 or 260: light enough for davits, with a solid bottom for a dry ride."]]
+    },
+    {
+      "slug": "newcastle", "city": "Newcastle", "state": "NSW",
+      "intro": "Lake Macquarie and Port Stephens make the Newcastle area perfect for inflatable boats.",
+      "waters": [["Lake Macquarie", "A huge saltwater lake, sheltered and family-friendly."], ["Port Stephens", "Beaches, bays and dolphins north of Newcastle."], ["Hunter River", "River fishing near the city."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP310PVC", "GCASS420HYP"],
+      "tip": "Lake Macquarie is ideal for learning: calm water and plenty of beaches to stop at.",
+      "getting": "We deliver to Newcastle and the Hunter, quoted to your postcode.",
+      "faqs": [["Is an inflatable boat good for Lake Macquarie?", "Yes. It's calm and sheltered, so most of our boats suit it, from a Stinger for two to an Assault for the whole family."]]
+    },
+    {
+      "slug": "melbourne", "city": "Melbourne", "state": "VIC",
+      "intro": "Port Phillip Bay and Western Port give Melbourne boaters plenty of room. We deliver from the Gold Coast.",
+      "waters": [["Port Phillip Bay", "Large bay with beaches, piers and fishing spots."], ["Western Port", "Tidal bay around Phillip Island and French Island."], ["Yarra and Maribyrnong rivers", "Calm river water through the city."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP340PVC", "GCASS460HYP"],
+      "tip": "Port Phillip can get rough quickly when the wind changes. Choose a solid-bottom boat of at least 2.9 m and watch the forecast.",
+      "getting": "We deliver to Melbourne, with the cost quoted to your postcode before you pay.",
+      "faqs": [["Do I need a licence for an inflatable boat in Victoria?", "In Victoria you need a marine licence to be in charge of a recreational powerboat. Check Safe Transport Victoria's website for the current rules."]]
+    },
+    {
+      "slug": "adelaide", "city": "Adelaide", "state": "SA",
+      "intro": "Gulf St Vincent and the Port River give Adelaide boaters calm water and good fishing.",
+      "waters": [["Port River", "Sheltered water with dolphins and fishing."], ["Gulf St Vincent", "Open gulf along the metro beaches."], ["Fleurieu Peninsula", "Bays and beaches south of the city."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP310PVC", "GCRAP420HYP"],
+      "tip": "The gulf can get choppy when the sea breeze kicks in. Pick a solid-bottom boat for open water.",
+      "getting": "We deliver to Adelaide, quoted to your postcode.",
+      "faqs": [["Where can I use an inflatable boat in Adelaide?", "The Port River is the easiest start: calm, sheltered and full of wildlife."]]
+    },
+    {
+      "slug": "perth", "city": "Perth", "state": "WA",
+      "intro": "The Swan River and Rottnest Island make Perth one of Australia's best small-boat cities.",
+      "waters": [["Swan and Canning rivers", "Calm river water through the city."], ["Rottnest Island", "Popular trip for bigger boats in good weather."], ["Cockburn Sound", "Sheltered water south of Fremantle."]],
+      "picks": ["GCSTIN290HYP", "GCSNIP340HYP", "GCRAP480HYP"],
+      "tip": "Perth's sun is strong. Hypalon tubes suit boats kept outside. The Fremantle Doctor wind picks up in the afternoon, so plan trips for the morning.",
+      "getting": "We deliver to Perth. Delivery is quoted to your postcode before you pay.",
+      "faqs": [["Can I take an inflatable boat to Rottnest?", "With a solid-bottom boat of at least 4.2 m, good weather and the right safety gear, yes. Many people choose an Assault or Raptor for the trip."]]
+    },
+    {
+      "slug": "hobart", "city": "Hobart", "state": "TAS",
+      "intro": "The Derwent and the D'Entrecasteaux Channel give Hobart sheltered water with stunning scenery.",
+      "waters": [["River Derwent", "Wide river right through the city."], ["D'Entrecasteaux Channel", "Sheltered channel south to Bruny Island."], ["Frederick Henry Bay", "Bays and beaches east of the city."]],
+      "picks": ["GCSTIN290PVC", "GCSNIP310PVC", "GCRAP420HYP"],
+      "tip": "Tasmanian water is cold all year. Wear a lifejacket, dress for the water temperature and check the forecast.",
+      "getting": "We deliver to Hobart and Tasmania, quoted to your postcode.",
+      "faqs": [["What safety gear do I need in Tasmania?", "It depends on your boat and where you go. MAST's Safe Boating Handbook lists the required gear."]]
+    },
+    {
+      "slug": "darwin", "city": "Darwin", "state": "NT",
+      "intro": "Darwin Harbour and the Top End's rivers offer great fishing, with some special safety rules for crocodile country.",
+      "waters": [["Darwin Harbour", "Large harbour with creeks and fishing spots."], ["Shoal Bay", "Shallow bay north of the city."]],
+      "picks": ["GCSNIP340HYP", "GCASS460HYP", "GCRAP480HYP"],
+      "tip": "This is crocodile country. Choose a bigger, solid-bottom boat, stay in the boat and keep hands out of the water. Hypalon tubes suit the tropical sun.",
+      "getting": "We deliver to Darwin, with the cost quoted to your postcode first.",
+      "faqs": [["Is an inflatable boat safe in crocodile country?", "Bigger, solid-bottom boats are the sensible choice. Follow NT crocodile safety advice and never dangle hands or feet in the water."]]
+    }
+  ]
+}

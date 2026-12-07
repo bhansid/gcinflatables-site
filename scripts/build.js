@@ -7,6 +7,10 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/boats.json'), 'utf8'));
 const site = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/site.json'), 'utf8'));
+// Netlify sets URL to the site's primary domain at build time. SITE_URL overrides it.
+site.url = (process.env.SITE_URL || process.env.URL || site.url).replace(/\/$/, '');
+const LOC = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/locations.json'), 'utf8'));
+const GUIDES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/guides.json'), 'utf8'));
 const FAM = Object.fromEntries(data.families.map((f) => [f.slug, f]));
 const ALL = data.families.flatMap((f) => f.models);
 const BY_SKU = Object.fromEntries(ALL.map((m) => [m.sku, m]));
@@ -108,7 +112,7 @@ const F = {
 
 /* ---------- layout ---------- */
 const NAV = [['/boats/', 'Our boats'], ['/uses/', 'By activity'], ['/find-my-boat/', 'Help me choose'], ['/payment-plans/', 'Payment plans'], ['/service/', 'Service'], ['/about/', 'About us']];
-function layout({ title, desc, path: p, body, scripts = [], schema = [] }) {
+function layout({ title, desc, path: p, body, scripts = [], schema = [], noindex = false }) {
   body = body.replace(/<(article|div|li|a) class="(card|info-card|step|head|review|expert)([ "])/g, (m, t, c, e) => `<${t} data-reveal class="${c}${e}`);
   const full = title.includes('|') || title.length > 44 ? title : `${title} | ${site.name}`;
   return `<!doctype html>
@@ -123,6 +127,13 @@ function layout({ title, desc, path: p, body, scripts = [], schema = [] }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${site.url}/images/og.jpg">
 <meta name="theme-color" content="#0E2F44">
+${noindex ? '<meta name="robots" content="noindex, follow">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
+${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}
+${process.env.BING_SITE_VERIFICATION ? `<meta name="msvalidate.01" content="${esc(process.env.BING_SITE_VERIFICATION)}">` : ''}
+<meta property="og:type" content="website">
+<meta property="og:url" content="${site.url}${p}">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -144,12 +155,16 @@ ${schema.map((o) => `<script type="application/ld+json">${JSON.stringify(o).repl
 ${body}
 </main>
 <footer class="site-footer"><div class="wrap">
+  <div class="foot-top">
+    <div class="stack" style="gap:8px"><b style="font:700 22px var(--head);color:#fff">GC INFLATABLES</b><span>Premium inflatable boats and RIBs, ${site.address.join(', ')}</span><span><a href="${site.phoneHref}">${site.phone}</a> · <a href="mailto:${site.email}">${site.email}</a></span></div>
+    <div class="foot-news"><h4>Boating tips and new boats, once a month</h4><form class="f news-form" data-enquiry="newsletter" novalidate><input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"><label class="sr" for="news-email">Email address</label><div class="news-row"><input id="news-email" name="email" type="email" autocomplete="email" placeholder="Your email address" required><button class="btn btn-primary" type="submit">Subscribe</button></div><p class="form-msg" role="status" aria-live="polite"></p></form></div>
+  </div>
   <div class="foot-grid">
-    <div style="grid-column:1/-1;max-width:340px" class="stack"><b style="font:700 20px var(--head);color:#fff">GC INFLATABLES</b><span>${site.address.join('<br>')}</span><a href="${site.phoneHref}">${site.phone}</a><a href="mailto:${site.email}">${site.email}</a></div>
     <div><h4>Our boats</h4><ul>${data.families.map((f) => `<li><a href="/boats/${f.slug}/">${esc(f.name)}</a></li>`).join('')}</ul></div>
+    <div><h4>Inflatable boats near you</h4><ul>${LOC.places.slice(0, 8).map((l) => `<li><a href="/inflatable-boats/${l.slug}/">${esc(l.city)}</a></li>`).join('')}<li><a href="/inflatable-boats/">All areas</a></li></ul></div>
+    <div><h4>Guides</h4><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}/">${esc(g.h1.split(':')[0].split('?')[0])}</a></li>`).join('')}<li><a href="/guides/">All guides</a></li></ul></div>
     <div><h4>Help</h4><ul><li><a href="/find-my-boat/">Help me choose</a></li><li><a href="/beginners-guide/">Beginner's guide</a></li><li><a href="/compare/">Compare boats</a></li><li><a href="/payment-plans/">Payment plans</a></li><li><a href="/delivery/">Delivery</a></li><li><a href="/faq/">FAQs</a></li><li><a href="/help/">Breakdown help</a></li></ul></div>
     <div><h4>Company</h4><ul><li><a href="/about/">About us</a></li><li><a href="/service/">Service &amp; repairs</a></li><li><a href="/dealers/">Dealers</a></li><li><a href="/warranty/">Warranty</a></li><li><a href="/contact/">Contact</a></li><li><a href="/privacy/">Privacy</a></li></ul></div>
-    <div class="stack" style="gap:8px"><h4>Boating tips, once a month</h4>${form('newsletter', '<label class="fl" style="color:#C2CDD3">Email<input name="email" type="email" required></label>', 'Subscribe')}</div>
   </div>
   <p class="legal">Prices include GST and exclude delivery. Specifications may change; please confirm before you buy. © ${new Date().getFullYear()} ${site.name}.</p>
 </div></footer>
@@ -161,6 +176,23 @@ ${body}
   <p class="muted">Call us, or send your location and what's wrong and we'll call you back.</p>
   <a class="btn btn-dark btn-block" href="${site.phoneHref}">Call GC: ${site.phone}</a>
   <a class="btn btn-line btn-block" href="/help/">Report a breakdown</a>
+</div></dialog>
+<dialog class="sheet" id="follow" aria-labelledby="follow-title"><div class="sheet-inner">
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="eyebrow">Saved</span><h2 id="follow-title" style="font-size:24px;margin-top:4px">Want updates on the <span data-follow-boat>boat</span>?</h2></div><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
+  <p class="muted">We'll let you know about stock, price drops and new photos. No spam, unsubscribe any time.</p>
+  <form class="f" data-enquiry="saved-boat" novalidate>
+    <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="hidden" name="boat" data-follow-field>
+    <fieldset style="border:0;padding:0;margin:0" class="stack"><legend style="font-weight:600;font-size:15px;margin-bottom:8px">When are you planning to buy?</legend>
+      <div class="opts" style="margin-top:0;grid-template-columns:1fr 1fr">${['In the next month', 'In 1 to 3 months', 'In 3 to 6 months', 'Just looking for now'].map((t, i) => `<label class="choice" style="padding:12px"><input type="radio" name="timeframe" value="${t}"${i === 1 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+    </fieldset>
+    <label class="fl">Email<input name="email" type="email" autocomplete="email" required></label>
+    <label class="fl">Mobile (optional, for a quick call)<input name="phone" type="tel" autocomplete="tel"></label>
+    <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" name="consent" value="yes" style="width:20px;height:20px;margin-top:2px"> Also send me the monthly GC newsletter.</label>
+    <button class="btn btn-primary btn-block" type="submit">Keep me updated</button>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+  </form>
+  <button class="link-btn" type="button" data-close>No thanks, just save it</button>
 </div></dialog>
 <div class="tray" id="tray" role="region" aria-label="Compare boats"><span data-tray-text>Compare</span><a class="btn btn-primary btn-sm" href="/compare/">Compare</a><button class="link-btn" type="button" data-tray-clear style="color:#C2CDD3">Clear</button></div>
 <script src="/js/art.js" defer></script>
@@ -261,6 +293,11 @@ page('/', {
     <div class="info-card"><h3>Pay over time</h3><p class="muted">Choose Zip, Afterpay or Klarna at checkout, if you're approved. Limits apply.</p></div>
   </div>
   <p style="margin-top:18px"><a href="/payment-plans/"><strong>How payment plans work →</strong></a></p>
+</div></section>
+
+<section class="section sand"><div class="wrap">
+  <div class="head"><h2>Inflatable boats delivered across Australia</h2><p class="lead">Based on the Gold Coast, delivering to every state. Find the best boats and waterways near you.</p></div>
+  <div class="row">${LOC.places.map((l) => `<a class="btn btn-line btn-sm" href="/inflatable-boats/${l.slug}/">${esc(l.city)}</a>`).join('')}</div>
 </div></section>
 
 <section class="section"><div class="wrap">
@@ -388,6 +425,7 @@ for (const u of data.uses) {
 
 // Booking
 page('/book/', {
+  noindex: true,
   title: 'Book your boat',
   desc: 'Book or pre-book your GC inflatable boat. Pay in full, pay a deposit, or use a payment plan.',
   scripts: ['/js/book.js'],
@@ -400,8 +438,8 @@ page('/book/', {
 
 // Finder, compare, saved
 page('/find-my-boat/', { title: 'Which Inflatable Boat Should I Buy? Boat Finder Quiz', desc: 'Answer 7 quick questions and we will match you to the right GC inflatable boat, with the reasons it fits.', scripts: ['/js/finder.js'], body: '<section class="finder"><div id="finder" class="wrap" style="padding-bottom:20px"><p style="padding:40px 0">Loading the boat finder…</p></div></section>' });
-page('/compare/', { title: 'Compare boats', desc: 'Compare up to 3 GC inflatable boats side by side.', scripts: ['/js/compare.js'], body: '<section class="section"><div class="wrap"><div class="head"><h1>Compare boats</h1><p class="lead">Up to 3 side by side. Differences are highlighted.</p></div><div id="compare-root"></div></div></section>' });
-page('/saved/', { title: 'Saved boats', desc: 'Your saved GC inflatable boats.', scripts: ['/js/saved.js'], body: `<section class="section"><div class="wrap"><div class="head"><h1>Your saved boats</h1><p class="lead">Saved on this device. Email the list to yourself or share it with your partner.</p></div><div id="saved-root" class="grid c3"></div><div id="saved-actions" class="row" style="margin-top:20px"></div><div style="margin-top:28px;max-width:520px" class="info-card"><h3>Email me my list</h3>${form('saved-list', F.email + F.postcode, 'Send my list', '<input type="hidden" name="boat" data-saved-field>')}</div></div></section>` });
+page('/compare/', { title: 'Compare Inflatable Boats & RIBs Side by Side', desc: 'Compare up to 3 GC inflatable boats side by side.', scripts: ['/js/compare.js'], body: '<section class="section"><div class="wrap"><div class="head"><h1>Compare boats</h1><p class="lead">Up to 3 side by side. Differences are highlighted.</p></div><div id="compare-root"></div></div></section>' });
+page('/saved/', { noindex: true, title: 'Saved boats', desc: 'Your saved GC inflatable boats.', scripts: ['/js/saved.js'], body: `<section class="section"><div class="wrap"><div class="head"><h1>Your saved boats</h1><p class="lead">Saved on this device. Email the list to yourself or share it with your partner.</p></div><div id="saved-root" class="grid c3"></div><div id="saved-actions" class="row" style="margin-top:20px"></div><div style="margin-top:28px;max-width:520px" class="info-card"><h3>Email me my list</h3>${form('saved-list', F.email + F.postcode, 'Send my list', '<input type="hidden" name="boat" data-saved-field>')}</div></div></section>` });
 
 // Payment plans
 page('/payment-plans/', {
@@ -503,7 +541,55 @@ page('/privacy/', { title: 'Privacy policy', desc: 'How GC Inflatables collects,
 page('/dealers/', { title: 'Dealers', desc: 'See GC inflatable boats in person at our Gold Coast showroom or a dealer near you.', body: `<section class="section sand"><div class="wrap"><div class="head"><h1>See one in person</h1><p class="lead">Visit our showroom or a dealer. No dealer near you? We deliver direct to every state.</p></div><div class="grid c2">${site.dealers.map((d) => `<div class="info-card" style="background:#fff"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.address)}</p><a href="tel:${d.phone.replace(/\s/g, '')}">${esc(d.phone)}</a><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></div>`).join('')}</div><div style="margin-top:20px" class="info-card"><h3>Become a dealer</h3><p class="muted">Marine retailer in VIC, SA, WA, TAS, NT or regional QLD and NSW? We'd like to hear from you.</p><a class="btn btn-line" href="/contact/?topic=dealer">Get in touch</a></div></div></section>` });
 
 // Thank you + 404 + admin
-page('/thank-you/', { title: 'Thank you', desc: 'Thanks for getting in touch with GC Inflatables.', scripts: ['/js/thanks.js'], body: `<section class="section sand"><div class="wrap" style="max-width:720px"><div class="stack" id="thanks" style="gap:16px"><h1>Thanks, we've got it.</h1><p class="lead">Jason or Bec will be in touch within one business day, usually sooner.</p><div class="row"><a class="btn btn-primary" href="/boats/">Keep browsing</a><a class="btn btn-line" href="/">Home</a></div></div></div></section>` });
+page('/thank-you/', { noindex: true, title: 'Thank you', desc: 'Thanks for getting in touch with GC Inflatables.', scripts: ['/js/thanks.js'], body: `<section class="section sand"><div class="wrap" style="max-width:720px"><div class="stack" id="thanks" style="gap:16px"><h1>Thanks, we've got it.</h1><p class="lead">Jason or Bec will be in touch within one business day, usually sooner.</p><div class="row"><a class="btn btn-primary" href="/boats/">Keep browsing</a><a class="btn btn-line" href="/">Home</a></div></div></div></section>` });
+
+/* ---------- area pages ---------- */
+page('/inflatable-boats/', {
+  title: 'Inflatable Boats Australia | Delivered to Every State',
+  desc: 'GC Inflatables delivers inflatable boats, RIBs and dinghies across Australia: Gold Coast, Brisbane, Sydney, Melbourne, Perth, Adelaide, Hobart, Darwin and more.',
+  body: `<section class="section sand"><div class="wrap"><div class="head"><h1>Inflatable boats across Australia</h1><p class="lead">We're a family business on the Gold Coast, delivering inflatable boats and RIBs to every state. Pick your area for local waterways, the best boats for them and how to get yours.</p></div>
+  <div class="grid c3">${['QLD', 'NSW', 'VIC', 'SA', 'WA', 'TAS', 'NT'].map((st) => { const ps = LOC.places.filter((l) => l.state === st); return ps.length ? `<div class="info-card" style="background:#fff"><h2 style="font-size:22px">${st}</h2><ul class="ticks-list">${ps.map((l) => `<li><a href="/inflatable-boats/${l.slug}/">Inflatable boats ${esc(l.city)}</a></li>`).join('')}</ul></div>` : ''; }).join('')}</div>
+  <div style="margin-top:20px">${expertBand("Don't see your area?")}</div></div></section>`,
+});
+for (const l of LOC.places) {
+  const auth = LOC.authorities[l.state];
+  const faqs = [...l.faqs, [`Do you deliver inflatable boats to ${l.city}?`, l.getting], [`Do I need a boat licence in ${l.state}?`, `Licence and registration rules are set by ${auth} and depend on your boat and engine size. Check their website before you head out, or ask us.`]];
+  const schema = [faqSchema(faqs)];
+  if (l.home) schema.push(BUSINESS);
+  page(`/inflatable-boats/${l.slug}/`, {
+    title: `Inflatable Boats ${l.city} | RIBs & Dinghies for Sale`,
+    desc: `Inflatable boats, RIBs and dinghies for ${l.city}. ${l.home ? 'Showroom at Runaway Bay.' : 'Delivered to your door.'} Best boats for ${l.waters.slice(0, 2).map((w) => w[0]).join(' and ')}. From $1,765.`,
+    schema,
+    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/inflatable-boats/" style="color:#FFB07F;font-weight:600">← All areas</a><span class="eyebrow">${esc(l.city)}, ${l.state}</span><h1>Inflatable boats ${esc(l.city)}</h1><p class="lead">${esc(l.intro)}</p><div class="row"><a class="btn btn-primary" href="#picks">Best boats for ${esc(l.city)}</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div></div><div>${media(FAM[BY_SKU[l.picks[0]].family].slug, `${BY_SKU[l.picks[0]].fullName} in ${l.city}`)}</div></div></section>
+<section class="section"><div class="wrap grid c2" style="gap:28px">
+  <div class="stack"><h2>Where to take your inflatable boat around ${esc(l.city)}</h2><ul class="ticks-list" style="font-size:17px">${l.waters.map(([n, d]) => `<li><strong>${esc(n)}:</strong> ${esc(d)}</li>`).join('')}</ul></div>
+  <div class="info-card"><h3>Local tip</h3><p class="muted">${esc(l.tip)}</p><h3 style="margin-top:10px">Getting your boat</h3><p class="muted">${esc(l.getting)}</p><h3 style="margin-top:10px">Rules in ${l.state}</h3><p class="muted">Boat licence and registration rules are set by ${esc(auth)}. Check before you head out.</p></div>
+</div></section>
+<section class="section sand" id="picks"><div class="wrap"><div class="head"><h2>Best inflatable boats for ${esc(l.city)}</h2><p class="lead">The sizes we recommend most for local water. Prices include GST and exclude delivery.</p></div><div class="grid c3">${l.picks.map((s) => BY_SKU[s]).filter(Boolean).map(modelCard).join('')}</div></div></section>
+<section class="section"><div class="wrap grid c2" style="gap:28px"><div class="stack"><h2>${esc(l.city)} questions</h2></div><div class="stack" style="gap:10px">${faqHtml(faqs)}</div></div></section>
+<section class="section"><div class="wrap">${expertBand(`Buying an inflatable boat in ${l.city}?`)}</div></section>`,
+  });
+}
+
+/* ---------- guides ---------- */
+page('/guides/', {
+  title: 'Inflatable Boat & RIB Buying Guides',
+  desc: 'Plain-English guides to buying an inflatable boat: RIB vs dinghy, choosing a tender, outboard sizes, fishing boats and PVC vs Hypalon.',
+  body: `<section class="section sand"><div class="wrap"><div class="head"><h1>Inflatable boat guides</h1><p class="lead">Plain-English answers to the questions we hear most.</p></div><div class="grid c3">${GUIDES.map((g) => `<a class="card" href="/guides/${g.slug}/" style="text-decoration:none;color:inherit"><div class="card-body"><h2 style="font-size:22px">${esc(g.h1)}</h2><p class="muted">${esc(g.desc)}</p><strong style="color:var(--teal)">Read guide →</strong></div></a>`).join('')}</div></div></section>`,
+});
+for (const g of GUIDES) {
+  page(`/guides/${g.slug}/`, {
+    title: g.title,
+    desc: g.desc,
+    schema: [{ '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: g.desc, author: { '@type': 'Organization', name: site.name }, publisher: { '@id': `${site.url}/#business` }, mainEntityOfPage: `${site.url}/guides/${g.slug}/`, inLanguage: 'en-AU' }],
+    body: `<article class="section"><div class="wrap" style="max-width:780px"><div class="stack" style="gap:22px">
+  <a href="/guides/"><strong>← All guides</strong></a><h1 style="font-size:clamp(30px,5vw,46px)">${esc(g.h1)}</h1><p class="lead" style="font-size:19px">${esc(g.lead)}</p>
+  ${g.sections.map(([h, t]) => `<section class="stack" style="gap:8px"><h2 style="font-size:24px">${esc(h)}</h2><p class="lead">${esc(t)}</p></section>`).join('')}
+  <div class="info-card"><h3>Boats mentioned in this guide</h3><div class="row">${g.related.map((s) => `<a class="btn btn-line btn-sm" href="/boats/${s}/">${esc(FAM[s].name)}: ${esc(SEO[s].type)}</a>`).join('')}</div></div>
+  <div class="row"><a class="btn btn-primary" href="/find-my-boat/">Help me choose a boat</a><a class="btn btn-line" href="/contact/?topic=callback">Talk to a boat expert</a></div>
+</div></div></article>`,
+  });
+}
 
 /* ---------- write ---------- */
 function write(rel, html) {
@@ -529,6 +615,30 @@ copyDir(path.join(ROOT, 'src/admin'), path.join(DIST, 'admin'));
 copyDir(path.join(ROOT, 'src/videos'), path.join(DIST, 'videos'));
 fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'data/boats.json'), path.join(DIST, 'data/boats.json'));
-fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nDisallow: /admin/\nSitemap: ${site.url}/sitemap.xml\n`);
-fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(pages).filter((p) => !['/thank-you/', '/book/', '/saved/'].includes(p)).map((p) => `<url><loc>${site.url}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+const AI_BOTS = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'DuckDuckBot'];
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `# GC Inflatables: search engines and AI assistants are welcome.\n${AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /thank-you/\n\nSitemap: ${site.url}/sitemap.xml\n`);
+fs.writeFileSync(path.join(DIST, `${site.indexNowKey}.txt`), site.indexNowKey);
+fs.writeFileSync(path.join(DIST, 'llms.txt'), `# ${site.name}
+
+> Australian family business on the Gold Coast (Runaway Bay, QLD) selling premium inflatable boats, rigid inflatable boats (RIBs), inflatable dinghies and yacht tenders, delivered Australia-wide. Phone ${site.phone}. Email ${site.email}.
+
+## Boat ranges
+${BOATS.map((f) => `- [${f.name}: ${SEO[f.slug].type}](${site.url}/boats/${f.slug}/): best for ${f.best}. From ${money(fromPrice(f))} RRP incl. GST, excl. delivery.`).join('\n')}
+
+## Buying
+- [All boats and prices](${site.url}/boats/)
+- [Boat Finder quiz](${site.url}/find-my-boat/)
+- [Payment plans (Zip, Afterpay, Klarna at checkout; deposits to pre-book)](${site.url}/payment-plans/)
+- [Delivery Australia-wide](${site.url}/delivery/)
+- [Service and repairs](${site.url}/service/)
+
+## Inflatable boats by area
+${LOC.places.map((l) => `- [Inflatable boats ${l.city}](${site.url}/inflatable-boats/${l.slug}/)`).join('\n')}
+
+## Guides
+${GUIDES.map((g) => `- [${g.h1}](${site.url}/guides/${g.slug}/)`).join('\n')}
+`);
+const today = new Date().toISOString().slice(0, 10);
+const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/boats/') || p.startsWith('/inflatable-boats/') ? '0.9' : p.startsWith('/guides/') || p.startsWith('/uses/') ? '0.7' : '0.5');
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(pages).filter((p) => !['/thank-you/', '/book/', '/saved/'].includes(p)).map((p) => `<url><loc>${site.url}${p}</loc><lastmod>${today}</lastmod><priority>${prio(p)}</priority></url>`).join('\n')}\n</urlset>\n`);
 console.log(`Built ${Object.keys(pages).length + 1} pages into dist/`);

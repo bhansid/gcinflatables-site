@@ -34,5 +34,6 @@
     "_note": "Free clip from Mixkit (Mixkit Stock Video Free License). To use your own footage, add src/videos/hero.mp4 (and src/videos/hero.jpg as the still) and it replaces this automatically.",
     "src": "https://assets.mixkit.co/videos/51500/51500-720.mp4",
     "poster": "https://assets.mixkit.co/videos/51500/51500-thumb-720-0.jpg"
-  }
+  },
+  "indexNowKey": "21b0ba0cd59e18c750c33d5eb1345ab8"
 }

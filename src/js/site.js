@@ -42,9 +42,30 @@
     if (!b) return;
     const sku = b.dataset.fav;
     const favs = store.get('gc-saved');
-    store.set('gc-saved', favs.includes(sku) ? favs.filter((s) => s !== sku) : favs.concat(sku));
+    const adding = !favs.includes(sku);
+    store.set('gc-saved', adding ? favs.concat(sku) : favs.filter((s) => s !== sku));
     renderFavs();
+    if (adding) maybeAskFollow(sku);
   });
+
+  // After saving a boat, ask once when they plan to buy so we can keep them updated.
+  function maybeAskFollow(sku) {
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('gc-follow')) || {}; } catch (e) { /* ignore */ }
+    if (seen.done || (seen.dismissedAt && Date.now() - seen.dismissedAt < 7 * 864e5)) return;
+    const d = document.getElementById('follow');
+    if (!d || !d.showModal) return;
+    GC.boats().then((data) => {
+      const m = data.bySku[sku];
+      d.querySelector('[data-follow-boat]').textContent = m ? m.fullName : 'boat';
+      d.querySelector('[data-follow-field]').value = m ? m.fullName : sku;
+      d.showModal();
+      d.addEventListener('close', () => {
+        if (!seen.done) { seen.dismissedAt = Date.now(); try { localStorage.setItem('gc-follow', JSON.stringify(seen)); } catch (e) { /* ignore */ } }
+      }, { once: true });
+    });
+  }
+  GC.followDone = () => { try { localStorage.setItem('gc-follow', JSON.stringify({ done: true })); } catch (e) { /* ignore */ } };
   GC.renderFavs = renderFavs;
 
   // Compare tray (max 3)
@@ -87,6 +108,7 @@
         const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error(await r.text());
         if (body.type === 'newsletter') { msg.className = 'form-msg ok'; msg.textContent = "You're subscribed. Thanks!"; form.reset(); }
+        else if (body.type === 'saved-boat') { GC.followDone(); msg.className = 'form-msg ok'; msg.textContent = "Thanks! We'll keep you posted."; setTimeout(() => { const d = form.closest('dialog'); if (d) d.close(); }, 1400); }
         else location.href = '/thank-you/?type=' + encodeURIComponent(body.type);
       } catch (err) {
         msg.className = 'form-msg err';

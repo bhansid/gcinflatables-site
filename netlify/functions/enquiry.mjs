@@ -2,8 +2,8 @@
 // delivery quotes, newsletter, Boat Finder results) to the "enquiries" store.
 import { enquiries, json, clean, notify, newId } from '../lib/shared.mjs';
 
-const TYPES = new Set(['contact', 'service', 'breakdown', 'delivery-quote', 'newsletter', 'saved-list', 'finder-result']);
-const FIELDS = ['name', 'email', 'phone', 'postcode', 'boat', 'topic', 'service', 'issue', 'location', 'message', 'page'];
+const TYPES = new Set(['contact', 'service', 'breakdown', 'delivery-quote', 'newsletter', 'saved-list', 'finder-result', 'saved-boat']);
+const FIELDS = ['name', 'email', 'phone', 'postcode', 'boat', 'topic', 'service', 'issue', 'location', 'message', 'page', 'timeframe', 'consent'];
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
