@@ -18,24 +18,20 @@ const money = (n) => (n == null ? 'Price soon' : '$' + Number(n).toLocaleString(
 const fromPrice = (f) => Math.min(...f.models.filter((m) => m.price).map((m) => m.price));
 const sizeCount = (f) => new Set(f.models.map((m) => m.size)).size;
 const imgExists = (rel) => fs.existsSync(path.join(ROOT, 'src/images', rel));
-const PAINT = {
-  cadet: { hull: '#F5F2EB', tube: '#9AA9B3', console: false },
-  stinger: { hull: '#2B3A44', tube: '#9AA9B3', console: false },
-  sniper: { hull: '#2B3A44', tube: '#5C7F92', console: false },
-  assault: { hull: '#1C262C', tube: '#2F363B', console: true },
-  raptor: { hull: '#1C262C', tube: '#23292E', console: true },
-  paddleboard: { hull: 'none', tube: '#5C7F92', console: false },
-};
-function boatSvg(slug, tube) {
-  const p = PAINT[slug] || PAINT.stinger;
-  const t = tube || p.tube;
-  return `<svg class="boat-svg" viewBox="0 0 320 120" aria-hidden="true"><path d="M30 78 L296 78 L280 104 Q160 114 52 104 Z" fill="${p.hull}"/><rect x="12" y="52" width="296" height="32" rx="16" fill="${t}"/>${p.console ? '<rect x="140" y="20" width="40" height="34" rx="5" fill="#C9D3D8"/>' : ''}${slug !== 'cadet' && slug !== 'paddleboard' ? '<rect x="300" y="42" width="14" height="54" rx="4" fill="#111A20"/>' : ''}</svg>`;
-}
+const boatArt = require('../src/js/art.js');
+const boatSvg = (slug, hyp) => boatArt(slug, { hypalon: hyp });
 // Uses a real photo from src/images/boats/<slug>.jpg when it exists, else a drawn placeholder.
-function media(slug, alt, light = false) {
+function media(slug, alt, light = false, hyp = false) {
   const file = `boats/${slug}.jpg`;
-  if (imgExists(file)) return `<div class="media"><img src="/images/${file}" alt="${esc(alt)}" loading="lazy"></div>`;
-  return `<div class="media${light ? ' light' : ''}">${boatSvg(slug)}<div class="water"></div><span class="slot">Photo: ${esc(alt)}</span></div>`;
+  if (imgExists(file)) return `<div class="media${light ? ' light' : ''}"><img src="/images/${file}" alt="${esc(alt)}" loading="lazy"></div>`;
+  return `<div class="media${light ? ' light' : ''}">${boatSvg(slug, hyp)}<div class="water"></div><span class="slot">Photo: ${esc(alt)}</span></div>`;
+}
+// Real water video behind the home hero, with a dark gradient so text stays readable.
+function heroVideo() {
+  const local = fs.existsSync(path.join(ROOT, 'src/videos/hero.mp4'));
+  const src = local ? '/videos/hero.mp4' : site.heroVideo.src;
+  const poster = local && fs.existsSync(path.join(ROOT, 'src/videos/hero.jpg')) ? '/videos/hero.jpg' : site.heroVideo.poster;
+  return `<video class="hero-bg" autoplay muted loop playsinline preload="metadata" poster="${poster}" aria-hidden="true"><source src="${src}" type="video/mp4"></video><div class="hero-shade" aria-hidden="true"></div>`;
 }
 const LOGO = `<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M63 15.1 A30 20 0 1 0 63 40.9" fill="none" stroke="#0E2F44" stroke-width="11" stroke-linecap="round"/><path d="M45 28 H66" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/></svg>`;
 const HEART = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9C1 8.4 3.2 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.8 0 6 3.9 4.3 7.5C19 16.6 12 21 12 21z"/></svg>`;
@@ -51,7 +47,7 @@ function modelCard(m) {
   const c = ctaFor(m);
   const chips = [m.length && `${m.length} m long`, m.people && `Up to ${m.people} people`, m.weight && `${m.weight} kg`].filter(Boolean);
   return `<article class="card">
-  <div style="position:relative">${media(m.family, m.fullName, true)}
+  <div style="position:relative">${media(m.family, m.fullName, true, m.variant === 'Hypalon')}
     <span class="badge ${m.status}" style="position:absolute;left:10px;bottom:10px;z-index:3">${STATUS[m.status]}</span>
     <button class="fav" type="button" data-fav="${m.sku}" aria-pressed="false" aria-label="Save ${esc(m.fullName)}">${HEART}</button></div>
   <div class="card-body">
@@ -104,6 +100,7 @@ const F = {
 /* ---------- layout ---------- */
 const NAV = [['/boats/', 'Our boats'], ['/uses/', 'By activity'], ['/find-my-boat/', 'Help me choose'], ['/payment-plans/', 'Payment plans'], ['/service/', 'Service'], ['/about/', 'About us']];
 function layout({ title, desc, path: p, body, scripts = [] }) {
+  body = body.replace(/<(article|div|li|a) class="(card|info-card|step|head|review|expert)([ "])/g, (m, t, c, e) => `<${t} data-reveal class="${c}${e}`);
   const full = title === site.name ? `${site.name} | Inflatable Boats Australia` : `${title} | ${site.name}`;
   return `<!doctype html>
 <html lang="en-AU">
@@ -121,6 +118,7 @@ function layout({ title, desc, path: p, body, scripts = [] }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="sr" href="#main">Skip to content</a>
@@ -155,6 +153,7 @@ ${body}
   <a class="btn btn-line btn-block" href="/help/">Report a breakdown</a>
 </div></dialog>
 <div class="tray" id="tray" role="region" aria-label="Compare boats"><span data-tray-text>Compare</span><a class="btn btn-primary btn-sm" href="/compare/">Compare</a><button class="link-btn" type="button" data-tray-clear style="color:#C2CDD3">Clear</button></div>
+<script src="/js/art.js" defer></script>
 <script src="/js/site.js" defer></script>
 ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </body>
@@ -165,7 +164,7 @@ ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 const pages = {};
 const page = (p, opts) => { pages[p] = layout({ path: p, ...opts }); };
 
-const WANTS = [['Go fishing', '/uses/fishing/'], ['Take the family out', '/uses/family-days/'], ['Get ashore from my yacht', '/uses/yacht-tenders/'], ['Take a boat camping', '/uses/camping/'], ['Ski, dive and explore', '/uses/water-sports/']];
+const WANTS = [['Go fishing', '/uses/fishing/', 'fishing'], ['Take the family out', '/uses/family-days/', 'family-days'], ['Get ashore from my yacht', '/uses/yacht-tenders/', 'yacht-tenders'], ['Take a boat camping', '/uses/camping/', 'camping'], ['Ski, dive and explore', '/uses/water-sports/', 'water-sports']];
 const STEPS = [['Find your boat', "Use our quick quiz, browse by what you'll use it for, or give us a call."], ['Get a delivery price', "Tell us your postcode. We'll confirm the delivery cost within one business day."], ['Book, pre-book or pay over time', 'Pay in full, secure your boat with a deposit, or use a payment plan at checkout.'], ['Get on the water', 'Delivered to your door, or picked up from Runaway Bay.']];
 const stepsHtml = `<ol class="grid c4" style="list-style:none;margin:0;padding:0">${STEPS.map(([t, d], i) => `<li class="step"><i>${i + 1}</i><h3>${t}</h3><p class="muted">${d}</p></li>`).join('')}</ol>`;
 const FAQS = [
@@ -185,8 +184,9 @@ const reviewsHtml = `<div class="row" style="justify-content:space-between;margi
 // Home
 page('/', {
   title: site.name,
+  scripts: ['/js/hero-video.js'],
   desc: 'Stable, easy-to-own inflatable boats for fishing, family days, getting ashore from your yacht and exploring. Family business on the Gold Coast, delivered Australia-wide.',
-  body: `<section class="hero"><div class="wrap">
+  body: `<section class="hero hero-video">${heroVideo()}<div class="wrap">
   <div class="stack" style="gap:20px"><span class="eyebrow">Inflatable boats · made for Australian water</span>
   <h1>${esc(site.tagline)}</h1>
   <p class="lead">Stable, easy-to-own inflatable boats for fishing, family days, getting ashore from your yacht and exploring new places. Tell us how you'll use it and we'll help you pick the right one.</p>
@@ -194,7 +194,7 @@ page('/', {
   <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
   <div>${media('stinger', 'family on a Stinger 290, Broadwater')}</div>
 </div>
-<div class="wrap" style="padding-bottom:32px"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
+<div class="wrap" style="padding-bottom:32px;position:relative;z-index:2"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
 
 <section class="section"><div class="wrap">
   <div class="head"><span class="eyebrow">New to inflatable boats?</span><h2>The 30-second version</h2><p class="lead">You don't need to know boats to own one of ours. Here's what makes an inflatable different.</p></div>
@@ -311,6 +311,7 @@ for (const f of data.families) {
 <section class="section sand" id="sizes"><div class="wrap">
   <div class="head"><h2>Choose your size</h2><p class="lead">Bigger boats carry more people and take a bigger engine. Prices include GST and exclude delivery.</p></div>
   ${vTabs}
+  ${f.models.filter((m) => m.price).length > 1 ? `<div class="sizer card" id="sizer" data-family="${f.slug}"><div class="card-body"><p class="muted small">Slide to compare sizes</p><div class="sizer-stage"><div class="sizer-boat" id="sizer-boat">${boatSvg(f.slug)}</div></div><label class="sr" for="sizer-range">Boat size</label><input type="range" id="sizer-range" min="0" max="1" value="0"><div class="sizer-ticks" id="sizer-ticks"></div><div class="spec" id="sizer-spec"></div><div class="row"><span class="price" id="sizer-price"></span><span class="price-note">incl. GST · excl. delivery</span></div><div class="row"><a class="btn btn-primary" id="sizer-cta" href="#">Book</a><button class="link-btn" type="button" id="sizer-save">♡ Save</button></div></div></div>` : ''}
   <div class="grid c3" id="model-grid">${f.models.map((m) => `<div data-v="${esc(m.variant)}">${modelCard(m)}</div>`).join('')}</div>
 </div></section>
 
@@ -486,6 +487,7 @@ copyDir(path.join(ROOT, 'src/css'), path.join(DIST, 'css'));
 copyDir(path.join(ROOT, 'src/js'), path.join(DIST, 'js'));
 copyDir(path.join(ROOT, 'src/images'), path.join(DIST, 'images'));
 copyDir(path.join(ROOT, 'src/admin'), path.join(DIST, 'admin'));
+copyDir(path.join(ROOT, 'src/videos'), path.join(DIST, 'videos'));
 fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'data/boats.json'), path.join(DIST, 'data/boats.json'));
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nDisallow: /admin/\nSitemap: ${site.url}/sitemap.xml\n`);

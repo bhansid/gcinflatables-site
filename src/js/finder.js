@@ -104,11 +104,7 @@
   const next = () => { s.step = s.editing ? Q.length : s.step + 1; render(); window.scrollTo(0, 0); };
   function setAns(key, v) { s[key] = v; s.done[key] = true; s.override = null; next(); }
   const pic = (m) => `<div class="media light" style="aspect-ratio:16/10"><span class="slot">Photo: ${esc(m.fullName)}</span>${svg(m)}</div>`;
-  function svg(m) {
-    const c = { cadet: ['#F5F2EB', '#9AA9B3', 0], stinger: ['#2B3A44', '#9AA9B3', 0], sniper: ['#2B3A44', '#5C7F92', 0], assault: ['#1C262C', '#2F363B', 1], raptor: ['#1C262C', '#23292E', 1] }[m.family];
-    const tube = m.variant === 'Hypalon' && !c[2] ? '#2F363B' : c[1];
-    return `<svg class="boat-svg" viewBox="0 0 320 120" aria-hidden="true"><path d="M30 78 L296 78 L280 104 Q160 114 52 104 Z" fill="${c[0]}"/><rect x="12" y="52" width="296" height="32" rx="16" fill="${tube}"/>${c[2] ? '<rect x="140" y="20" width="40" height="34" rx="5" fill="#C9D3D8"/>' : ''}</svg>`;
-  }
+  const svg = (m) => GCArt(m.family, { hypalon: m.variant === 'Hypalon' });
   const labelOf = (key) => { const q = Q.find((x) => x.key === key); const o = q && q.opts && q.opts.find((x) => x[0] === s[key]); return o ? o[1] : ''; };
   function chips() {
     const c = [];
@@ -145,7 +141,7 @@
     const needsNext = ['range', 'hp', 'budget', 'multi'].includes(q.type);
     el.innerHTML = `<div class="finder-top"><span class="small muted">Question ${s.step + 1} of ${Q.length}</span><div class="bar"><i style="width:${((s.step + 1) / Q.length) * 100}%"></i></div><a class="small" href="/">Exit</a></div>
       <div class="q"><h1>${esc(q.title)}</h1><p class="helper">${esc(q.help)}</p>${body}</div>
-      <div class="finder-nav"><div class="wrap"><button class="btn btn-line btn-sm" id="back" type="button">Back</button><span class="small muted" style="flex:1">${count} boats match so far</span><button class="link-btn" id="skip" type="button">Skip</button>${needsNext ? `<button class="btn btn-primary btn-sm" id="next" type="button">${s.editing ? 'Update result' : 'Next'}</button>` : ''}</div></div>`;
+      <div class="finder-nav"><div class="wrap"><button class="btn btn-line btn-sm" id="back" type="button">Back</button><span class="small muted" style="flex:1">${count ? count + ' boats match so far' : "No exact match yet: we'll show the closest"}</span><button class="link-btn" id="skip" type="button">Skip</button>${needsNext ? `<button class="btn btn-primary btn-sm" id="next" type="button">${s.editing ? 'Update result' : 'Next'}</button>` : ''}</div></div>`;
     el.querySelector('#back').onclick = () => { s.step = s.editing ? Q.length : s.step - 1; render(); };
     el.querySelector('#skip').onclick = next;
     el.querySelectorAll('.opt[data-v]').forEach((b) => b.onclick = () => {

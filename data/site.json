@@ -5,16 +5,34 @@
   "phone": "07 5630 4770",
   "phoneHref": "tel:0756304770",
   "email": "sales@gcinflatables.com.au",
-  "address": ["5/247 Bayview Street", "Runaway Bay QLD 4216"],
+  "address": [
+    "5/247 Bayview Street",
+    "Runaway Bay QLD 4216"
+  ],
   "hours": "[Opening hours to confirm with Jason]",
   "dealers": [
-    { "name": "Gold Coast Inflatable Boats", "address": "5/247 Bayview Street, Runaway Bay QLD 4216", "phone": "07 5630 4770", "email": "Jason@goldcoastinflatableboats.com.au" },
-    { "name": "TR Marine", "address": "4 Curtis Road, Mulgrave NSW 2756", "phone": "02 4577 3522", "email": "Ian@trmarine.com.au" }
+    {
+      "name": "Gold Coast Inflatable Boats",
+      "address": "5/247 Bayview Street, Runaway Bay QLD 4216",
+      "phone": "07 5630 4770",
+      "email": "Jason@goldcoastinflatableboats.com.au"
+    },
+    {
+      "name": "TR Marine",
+      "address": "4 Curtis Road, Mulgrave NSW 2756",
+      "phone": "02 4577 3522",
+      "email": "Ian@trmarine.com.au"
+    }
   ],
   "booking": {
     "_note": "Deposit rules are placeholders until Jason confirms. Prices come from data/boats.json and are re-checked on the server.",
     "depositPercent": 20,
     "minDeposit": 500,
     "depositOnlyAbove": 15000
+  },
+  "heroVideo": {
+    "_note": "Free clip from Mixkit (Mixkit Stock Video Free License). To use your own footage, add src/videos/hero.mp4 (and src/videos/hero.jpg as the still) and it replaces this automatically.",
+    "src": "https://assets.mixkit.co/videos/51500/51500-720.mp4",
+    "poster": "https://assets.mixkit.co/videos/51500/51500-thumb-720-0.jpg"
   }
 }

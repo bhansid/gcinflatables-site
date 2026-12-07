@@ -95,6 +95,31 @@
     });
   });
 
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Reveal on scroll, staggered within each group.
+  const toReveal = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window && !reduce) {
+    const groups = new Map();
+    toReveal.forEach((el) => {
+      const n = groups.get(el.parentElement) || 0;
+      groups.set(el.parentElement, n + 1);
+      el.style.setProperty('--d', Math.min(n, 5) * 0.08 + 's');
+    });
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    toReveal.forEach((el) => io.observe(el));
+  } else toReveal.forEach((el) => el.classList.add('in'));
+
+  // Little pop when saving a boat.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fav]');
+    if (!b) return;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    document.querySelectorAll('[data-count="fav"]').forEach((c) => { c.classList.add('bump'); setTimeout(() => c.classList.remove('bump'), 250); });
+  });
+
   renderFavs();
   renderTray();
 })();
