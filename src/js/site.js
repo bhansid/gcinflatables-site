@@ -145,3 +145,17 @@
   renderFavs();
   renderTray();
 })();
+
+// Photo sliders: swipe on phones, arrows on desktop, dots show position.
+document.querySelectorAll('[data-gallery]').forEach((g) => {
+  const track = g.querySelector('.g-track'), dots = [...g.querySelectorAll('.g-dots i')];
+  const prev = g.querySelector('.g-prev'), next = g.querySelector('.g-next'), n = dots.length;
+  const at = () => Math.round(track.scrollLeft / track.clientWidth);
+  const paint = () => { const i = at(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); prev.disabled = i === 0; next.disabled = i === n - 1; };
+  const go = (i) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * track.clientWidth, behavior: 'smooth' });
+  prev.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() - 1); });
+  next.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() + 1); });
+  track.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(at() - 1); if (e.key === 'ArrowRight') go(at() + 1); });
+  let t; track.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(paint, 60); }, { passive: true });
+  paint();
+});

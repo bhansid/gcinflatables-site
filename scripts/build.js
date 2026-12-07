@@ -24,18 +24,25 @@ const sizeCount = (f) => new Set(f.models.map((m) => m.size)).size;
 const imgExists = (rel) => fs.existsSync(path.join(ROOT, 'src/images', rel));
 const boatArt = require('../src/js/art.js');
 const boatSvg = (slug, hyp) => boatArt(slug, { hypalon: hyp });
-// Real images from src/images/boats/: <slug>.webp (studio product shot, 4:3) and <slug>-scene.webp (on the water, 16:9),
-// each with a -sm version for phones. Falls back to a drawn boat with a "Photo:" label.
+// Real images from src/images/boats/: <slug>.webp is the studio shot on a plain background (always first),
+// then <slug>-2.webp, <slug>-3.webp ... for real photos. Each can have a -sm version for phones.
+// More than one image = a swipeable slider. No images yet = a drawn boat with a "Photo:" label.
 const findImg = (base) => ['webp', 'jpg', 'png'].map((x) => `boats/${base}.${x}`).find(imgExists);
+const gallery = (slug) => { const first = findImg(slug); if (!first) return []; const out = [first]; for (let i = 2; i <= 20; i++) { const f = findImg(`${slug}-${i}`); if (f) out.push(f); } return out; };
 function imgTag(file, alt, sizes, eager) {
   const sm = file.replace(/\.(\w+)$/, '-sm.$1');
-  const srcset = imgExists(sm) ? ` srcset="/images/${sm} 960w, /images/${file} 1920w" sizes="${sizes}"` : '';
-  return `<img src="/images/${file}"${srcset} alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  const srcset = imgExists(sm) ? ` srcset="/images/${sm} 800w, /images/${file} 1600w" sizes="${sizes}"` : '';
+  return `<img src="/images/${file}"${srcset} alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" draggable="false">`;
 }
+const ARROW = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="${d === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function media(slug, alt, light = false, hyp = false, eager = false) {
-  const product = findImg(slug), scene = findImg(`${slug}-scene`);
-  if (light && product) return `<div class="media light photo">${imgTag(product, alt, '(min-width:1024px) 400px, 100vw', eager)}</div>`;
-  if (!light && (scene || product)) return `<div class="media photo${scene ? '' : ' light'}">${imgTag(scene || product, alt, '(min-width:1024px) 600px, 100vw', eager)}</div>`;
+  const imgs = gallery(slug);
+  const sizes = light ? '(min-width:1024px) 400px, 100vw' : '(min-width:1024px) 600px, 100vw';
+  if (imgs.length === 1) return `<div class="media light photo">${imgTag(imgs[0], alt, sizes, eager)}</div>`;
+  if (imgs.length > 1) return `<div class="media light photo gallery" data-gallery>
+    <div class="g-track" tabindex="0" aria-label="${esc(alt)} photos">${imgs.map((f, i) => `<div class="g-slide">${imgTag(f, i ? `${alt}, photo ${i + 1}` : alt, sizes, eager && !i)}</div>`).join('')}</div>
+    <button class="g-btn g-prev" type="button" aria-label="Previous photo">${ARROW('prev')}</button><button class="g-btn g-next" type="button" aria-label="Next photo">${ARROW('next')}</button>
+    <div class="g-dots" aria-hidden="true">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>`;
   return `<div class="media${light ? ' light' : ''}">${boatSvg(slug, hyp)}<div class="water"></div><span class="slot">Photo: ${esc(alt)}</span></div>`;
 }
 const familyImage = (slug) => { const f = findImg(slug); return f ? `/images/${f.replace(/\.(\w+)$/, imgExists(f.replace(/\.(\w+)$/, '-sm.$1')) ? '-sm.$1' : '.$1')}` : null; };
@@ -263,7 +270,7 @@ page('/', {
   <p class="lead">Inflatable dinghies, yacht tenders, fishing boats and rigid inflatable boats (RIBs) from 2 to 8.6 metres. Pick the right boat for your crew, engine and budget, and we'll deliver it anywhere in Australia.</p>
   <div class="row"><a class="btn btn-primary" href="/find-my-boat/">Help me choose a boat</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div>
   <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Boat and motor packages</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
-  <div>${media('stinger', 'GC Stinger inflatable boat on calm water at golden hour', false, false, true)}</div>
+  <div>${media('stinger', 'GC Stinger aluminium RIB inflatable boat with Mercury outboard', false, false, true)}</div>
 </div>
 <div class="wrap" style="padding-bottom:32px;position:relative;z-index:2"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
 
