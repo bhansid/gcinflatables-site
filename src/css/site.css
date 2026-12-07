@@ -288,3 +288,7 @@ table.t{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
 .gallery .g-prev{left:10px} .gallery .g-next{right:10px}
 .gallery .g-btn[disabled]{opacity:0;pointer-events:none}
 @media (hover:hover){.gallery:hover .g-btn{display:flex}}
+/* Cut-out boats float straight on dark banners: no box, just a soft shadow. */
+.hero .media.photo{background:transparent;box-shadow:none;overflow:visible}
+.hero .media.photo img{filter:drop-shadow(0 24px 30px rgba(0,0,0,.45))}
+.hero .media.photo .g-dots i{background:rgba(255,255,255,.35)} .hero .media.photo .g-dots i.on{background:#fff}
