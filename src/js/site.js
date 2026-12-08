@@ -159,3 +159,16 @@ document.querySelectorAll('[data-gallery]').forEach((g) => {
   let t; track.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(paint, 60); }, { passive: true });
   paint();
 });
+
+// Home hero: rotate the range boats every 4.5 s; dots jump straight to one; pauses while hovered or off screen.
+document.querySelectorAll('[data-rotor]').forEach((r) => {
+  const slides = r.querySelectorAll('.r-slide'), caps = r.querySelectorAll('.r-cap'), dots = r.querySelectorAll('.r-dots button');
+  let i = 0, hold = false, visible = true, t;
+  const show = (n) => { i = (n + slides.length) % slides.length; [slides, caps, dots].forEach((set) => set.forEach((el, k) => el.classList.toggle('on', k === i))); };
+  const tick = () => { if (!hold && visible && !document.hidden) show(i + 1); };
+  const start = () => { clearInterval(t); t = setInterval(tick, 4500); };
+  dots.forEach((d, k) => d.addEventListener('click', () => { show(k); start(); }));
+  r.addEventListener('mouseenter', () => (hold = true)); r.addEventListener('mouseleave', () => (hold = false));
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(r);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+});

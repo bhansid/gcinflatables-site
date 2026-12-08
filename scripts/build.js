@@ -57,6 +57,17 @@ function heroVideo() {
 const LOGO = `<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M63 15.1 A30 20 0 1 0 63 40.9" fill="none" stroke="#0E2F44" stroke-width="11" stroke-linecap="round"/><path d="M45 28 H66" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/></svg>`;
 const HEART = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9C1 8.4 3.2 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.8 0 6 3.9 4.3 7.5C19 16.6 12 21 12 21z"/></svg>`;
 
+// Home hero: the range cut-outs take turns floating on the water, each with a link to its range.
+function heroRotor() {
+  const order = ['stinger', 'sniper', 'raptor', 'assault', 'cadet', 'paddleboard'].filter((k) => FAM[k] && findImg(k));
+  if (order.length < 2) return media('stinger', 'GC Stinger aluminium RIB inflatable boat', false, false, true);
+  return `<div class="rotor" data-rotor>
+    <div class="media light photo">${order.map((k, i) => `<div class="r-slide${i ? '' : ' on'}">${imgTag(findImg(k), `GC ${FAM[k].name} ${SEO[k].type.toLowerCase()}`, '(min-width:1024px) 640px, 100vw', !i)}</div>`).join('')}</div>
+    <div class="r-caps">${order.map((k, i) => `<a class="r-cap${i ? '' : ' on'}" href="/boats/${k}/"><b>${esc(FAM[k].name)}</b><span>${esc(SEO[k].type)} · from ${money(fromPrice(FAM[k]))}</span><em>See range →</em></a>`).join('')}</div>
+    <div class="r-dots">${order.map((k, i) => `<button type="button" aria-label="Show ${esc(FAM[k].name)}"${i ? '' : ' class="on"'}></button>`).join('')}</div>
+  </div>`;
+}
+
 function ctaFor(m) {
   if (m.status === 'coming_soon') return { label: 'Register interest', href: `/contact/?boat=${encodeURIComponent(m.fullName)}`, note: 'Coming soon' };
   if (m.status === 'in_stock') return { label: `Book your ${m.name}`, href: `/book/?sku=${m.sku}`, note: 'In stock' };
@@ -271,7 +282,7 @@ page('/', {
   <p class="lead">Inflatable dinghies, yacht tenders, fishing boats and rigid inflatable boats (RIBs) from 2 to 8.6 metres. Pick the right boat for your crew, engine and budget, and we'll deliver it anywhere in Australia.</p>
   <div class="row"><a class="btn btn-primary" href="/find-my-boat/">Help me choose a boat</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div>
   <div class="ticks"><span>✓ Family-owned, Gold Coast</span><span>✓ Help before and after you buy</span><span>✓ Boat and motor packages</span><span>✓ Payment plans available</span><span>✓ Delivered Australia-wide</span></div></div>
-  <div>${media('stinger', 'GC Stinger aluminium RIB inflatable boat with Mercury outboard', false, false, true)}</div>
+  <div>${heroRotor()}</div>
 </div>
 <div class="wrap" style="padding-bottom:32px;position:relative;z-index:2"><div class="want"><b>I want to…</b><div class="row">${WANTS.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</div></div></div></section>
 
