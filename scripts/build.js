@@ -28,6 +28,7 @@ const boatSvg = (slug, hyp) => boatArt(slug, { hypalon: hyp });
 // then <slug>-2.webp, <slug>-3.webp ... for real photos. Each can have a -sm version for phones.
 // More than one image = a swipeable slider. No images yet = a drawn boat with a "Photo:" label.
 const findImg = (base) => ['webp', 'jpg', 'png'].map((x) => `boats/${base}.${x}`).find(imgExists);
+const slugOf = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const gallery = (slug) => { const first = findImg(slug); if (!first) return []; const out = [first]; for (let i = 2; i <= 20; i++) { const f = findImg(`${slug}-${i}`); if (f) out.push(f); } return out; };
 function imgTag(file, alt, sizes, eager) {
   const sm = file.replace(/\.(\w+)$/, '-sm.$1');
@@ -76,7 +77,7 @@ function modelCard(m) {
   const c = ctaFor(m);
   const chips = [m.length && `${m.length} m long`, m.people && `Up to ${m.people} people`, m.weight && `${m.weight} kg`].filter(Boolean);
   return `<article class="card">
-  <div style="position:relative">${media(m.family, m.fullName, true, m.variant === 'Hypalon')}
+  <div style="position:relative">${media(findImg(slugOf(m.fullName)) ? slugOf(m.fullName) : m.family, m.fullName, true, m.variant === 'Hypalon')}
     <span class="badge ${m.status}" style="position:absolute;left:10px;bottom:10px;z-index:3">${STATUS[m.status]}</span>
     <button class="fav" type="button" data-fav="${m.sku}" aria-pressed="false" aria-label="Save ${esc(m.fullName)}">${HEART}</button></div>
   <div class="card-body">
