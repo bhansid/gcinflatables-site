@@ -150,6 +150,7 @@
 document.querySelectorAll('[data-gallery]').forEach((g) => {
   const track = g.querySelector('.g-track'), dots = [...g.querySelectorAll('.g-dots i')];
   const prev = g.querySelector('.g-prev'), next = g.querySelector('.g-next'), n = dots.length;
+  if (!prev || !next || n < 2) return;
   const at = () => Math.round(track.scrollLeft / track.clientWidth);
   const paint = () => { const i = at(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); prev.disabled = i === 0; next.disabled = i === n - 1; };
   const go = (i) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * track.clientWidth, behavior: 'smooth' });
@@ -171,4 +172,31 @@ document.querySelectorAll('[data-rotor]').forEach((r) => {
   r.addEventListener('mouseenter', () => (hold = true)); r.addEventListener('mouseleave', () => (hold = false));
   if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(r);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+});
+
+// Boat page gallery: thumbnails jump to a photo; tapping a photo opens it full screen (swipe/arrows/Esc).
+document.querySelectorAll('[data-pg]').forEach((pg) => {
+  const track = pg.querySelector('.g-track'), thumbs = [...pg.querySelectorAll('[data-go]')];
+  const zooms = [...pg.querySelectorAll('[data-zoom]')].map((b) => b.dataset.zoom);
+  const at = () => Math.round(track.scrollLeft / track.clientWidth);
+  thumbs.forEach((t) => t.addEventListener('click', () => track.scrollTo({ left: +t.dataset.go * track.clientWidth, behavior: 'smooth' })));
+  track.addEventListener('scroll', () => { const i = at(); thumbs.forEach((t, k) => t.classList.toggle('on', k === i)); }, { passive: true });
+  let lb;
+  const open = (i) => {
+    if (!lb) {
+      lb = document.createElement('dialog'); lb.className = 'lightbox';
+      lb.innerHTML = '<img alt=""><button class="lb-x" type="button" aria-label="Close">×</button><button class="lb-p" type="button" aria-label="Previous">‹</button><button class="lb-n" type="button" aria-label="Next">›</button><div class="lb-c"></div>';
+      document.body.append(lb);
+      lb.querySelector('.lb-x').onclick = () => lb.close();
+      lb.querySelector('.lb-p').onclick = () => show(lb.i - 1); lb.querySelector('.lb-n').onclick = () => show(lb.i + 1);
+      lb.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(lb.i - 1); if (e.key === 'ArrowRight') show(lb.i + 1); });
+      let x0; lb.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+      lb.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(lb.i + (dx < 0 ? 1 : -1)); });
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+    }
+    const show = (n) => { lb.i = (n + zooms.length) % zooms.length; lb.querySelector('img').src = zooms[lb.i]; lb.querySelector('.lb-c').textContent = `${lb.i + 1} / ${zooms.length}`; };
+    lb.show = show; show(i); lb.showModal();
+  };
+  const show = (n) => lb && lb.show(n);
+  pg.querySelectorAll('[data-zoom]').forEach((b, i) => b.addEventListener('click', () => open(i)));
 });

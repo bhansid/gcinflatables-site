@@ -17,7 +17,7 @@
           ['Max engine', (m) => (m.maxHp ? m.maxHp + ' hp' : 'TBC')], ["What's included", (m) => d.fam[m.family].included.join(', ')],
         ];
         root.innerHTML = `<div class="row" style="margin-bottom:12px"><label class="row small"><input type="checkbox" id="diffonly"> Show differences only</label></div>
-        <div class="table-wrap"><table class="t"><thead><tr><th></th>${list.map((m) => `<th>${esc(m.fullName)}<br><button class="link-btn" data-remove="${m.sku}">Remove</button></th>`).join('')}</tr></thead><tbody>
+        <div class="table-wrap"><table class="t"><thead><tr><th></th>${list.map((m) => `<th><a href="${m.url}">${esc(m.fullName)}</a><br><button class="link-btn" data-remove="${m.sku}">Remove</button></th>`).join('')}</tr></thead><tbody>
         ${rows.map(([l, fn]) => { const vals = list.map(fn); const same = vals.every((v) => v === vals[0]); return `<tr class="${same ? 'same' : 'diff'}"><th>${l}</th>${vals.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`; }).join('')}
         <tr><th></th>${list.map((m) => `<td><a class="btn btn-primary btn-sm" href="${m.status === 'coming_soon' ? '/contact/' : '/book/?sku=' + m.sku}">${m.status === 'in_stock' ? 'Book' : m.status === 'coming_soon' ? 'Register interest' : 'Pre-book'}</a></td>`).join('')}</tr>
         </tbody></table></div><div style="margin-top:16px">${list.length < 3 ? picker : ''}</div>`;

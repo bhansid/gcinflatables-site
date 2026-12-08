@@ -103,7 +103,7 @@
 
   const next = () => { s.step = s.editing ? Q.length : s.step + 1; render(); window.scrollTo(0, 0); };
   function setAns(key, v) { s[key] = v; s.done[key] = true; s.override = null; next(); }
-  const pic = (m) => (D.fam[m.family].image ? `<div class="media light photo" style="aspect-ratio:4/3"><img src="${D.fam[m.family].image}" alt="${esc(m.fullName)}" loading="lazy"></div>` : `<div class="media light" style="aspect-ratio:16/10"><span class="slot">Photo: ${esc(m.fullName)}</span>${svg(m)}</div>`);
+  const pic = (m) => ((m.image || D.fam[m.family].image) ? `<a href="${m.url}" class="media light photo" style="aspect-ratio:4/3;display:flex"><img src="${m.image || D.fam[m.family].image}" alt="${esc(m.fullName)}" loading="lazy"></a>` : `<div class="media light" style="aspect-ratio:16/10">${svg(m)}</div>`);
   const svg = (m) => GCArt(m.family, { hypalon: m.variant === 'Hypalon' });
   const labelOf = (key) => { const q = Q.find((x) => x.key === key); const o = q && q.opts && q.opts.find((x) => x[0] === s[key]); return o ? o[1] : ''; };
   function chips() {
@@ -187,12 +187,12 @@
       <span class="eyebrow">Your best match</span><h1 style="font-size:32px">${esc(b.fullName)}</h1><span class="muted">${esc(D.fam[b.family].label)}</span>
       <ul class="ticks-list">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       <div><div class="price">${GC.money(b.price)}</div><div class="price-note">incl. GST · excl. delivery · payment plans available</div></div>
-      <div class="row"><a class="btn btn-primary" href="${c}">${b.status === 'in_stock' ? 'Book your ' + esc(b.name) : 'Pre-book your ' + esc(b.name)}</a><a class="btn btn-line" href="/boats/${b.family}/">See the ${esc(D.fam[b.family].name)} range</a></div>
+      <div class="row"><a class="btn btn-primary" href="${c}">${b.status === 'in_stock' ? 'Book your ' + esc(b.name) : 'Pre-book your ' + esc(b.name)}</a><a class="btn btn-line" href="${b.url}">Photos &amp; full details</a></div>
       <div class="row"><button class="link-btn" type="button" data-fav="${b.sku}">♡ Save</button><button class="link-btn" type="button" data-compare="${b.sku}">+ Compare</button><a class="link-btn" style="display:inline-flex;align-items:center" href="/contact/?topic=callback&boat=${encodeURIComponent(b.fullName)}">Talk to an expert about this boat</a></div>
     </div></div></div>
     <div class="stack" style="margin:22px 0;gap:10px"><h2 style="font-size:22px">Your answers</h2><p class="muted small">Tap one to change it. Your result updates straight away.</p><div class="answer-chips">${chips().map(([i, t]) => `<button type="button" data-edit="${i}">${esc(t)} ✎</button>`).join('')}<button type="button" id="restart">Start again</button></div></div>
     <h2 style="font-size:26px;margin:24px 0 14px">Similar boats, and how they differ</h2>
-    <div class="grid c3">${sims.map((m) => { const d = diff(m, b); return `<div class="card">${pic(m)}<div class="card-body"><h3>${esc(m.fullName)}</h3><div class="row"><span class="price" style="font-size:20px">${GC.money(m.price)}</span><span class="chip">${m.price > b.price ? '+' : '−'}${GC.money(Math.abs(m.price - b.price))}</span></div>
+    <div class="grid c3">${sims.map((m) => { const d = diff(m, b); return `<div class="card">${pic(m)}<div class="card-body"><h3><a class="card-link" href="${m.url}">${esc(m.fullName)}</a></h3><div class="row"><span class="price" style="font-size:20px">${GC.money(m.price)}</span><span class="chip">${m.price > b.price ? '+' : '−'}${GC.money(Math.abs(m.price - b.price))}</span></div>
       ${d.warn.map((w) => `<p class="warn">${esc(w)}</p>`).join('')}
       <strong class="small">Adds</strong><ul class="adds">${(d.adds.length ? d.adds : ['Nothing extra']).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <strong class="small">Loses</strong><ul class="loses">${(d.loses.length ? d.loses : ['Nothing']).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>

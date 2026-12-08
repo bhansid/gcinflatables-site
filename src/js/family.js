@@ -25,7 +25,8 @@
     document.getElementById('sizer-ticks').innerHTML = models.map((m, i) => `<button type="button" data-i="${i}">${m.size}</button>`).join('');
     document.querySelectorAll('#sizer-ticks button').forEach((b) => b.onclick = () => { idx = +b.dataset.i; range.value = idx; draw(); });
     range.oninput = () => { idx = +range.value; draw(); };
-    document.getElementById('sizer-boat').innerHTML = GCArt(fam.slug, { hypalon: variant === 'Hypalon' });
+    const box = document.getElementById('sizer-boat');
+    box.innerHTML = fam.image ? `<img src="${fam.image}" alt="" style="width:100%;height:auto;display:block">` : GCArt(fam.slug, { hypalon: variant === 'Hypalon' });
     draw();
   }
   function draw() {

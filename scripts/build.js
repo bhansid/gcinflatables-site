@@ -29,6 +29,12 @@ const boatSvg = (slug, hyp) => boatArt(slug, { hypalon: hyp });
 // More than one image = a swipeable slider. No images yet = a drawn boat with a "Photo:" label.
 const findImg = (base) => ['webp', 'jpg', 'png'].map((x) => `boats/${base}.${x}`).find(imgExists);
 const slugOf = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const modelSlug = (m) => slugOf(m.fullName);
+const modelUrl = (m) => `/boats/${m.family}/${modelSlug(m)}/`;
+const extras = (slug) => { const out = []; for (let i = 2; i <= 40; i++) { const f = findImg(`${slug}-${i}`); if (f) out.push(f); } return out; };
+// A model's photos: its own render (or the range render), then its own real photos (or, if none, the range's real photos).
+const modelPhotos = (m) => { const own = findImg(modelSlug(m)); const fam = findImg(m.family); const lead = own || fam; const real = extras(modelSlug(m)); return [lead, ...(real.length ? real : extras(m.family))].filter(Boolean); };
+const modelThumb = (m) => { const f = findImg(modelSlug(m)) || findImg(m.family); if (!f) return null; const sm = f.replace(/\.(\w+)$/, '-sm.$1'); return '/images/' + (imgExists(sm) ? sm : f); };
 const gallery = (slug) => { const first = findImg(slug); if (!first) return []; const out = [first]; for (let i = 2; i <= 20; i++) { const f = findImg(`${slug}-${i}`); if (f) out.push(f); } return out; };
 function imgTag(file, alt, sizes, eager) {
   const sm = file.replace(/\.(\w+)$/, '-sm.$1');
@@ -37,14 +43,14 @@ function imgTag(file, alt, sizes, eager) {
 }
 const ARROW = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="${d === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function media(slug, alt, light = false, hyp = false, eager = false) {
-  const imgs = gallery(slug);
+  const imgs = light ? gallery(slug) : gallery(slug).slice(0, 1); // banners: the clean render only; cards: render + real photos
   const sizes = light ? '(min-width:1024px) 400px, 100vw' : '(min-width:1024px) 600px, 100vw';
   if (imgs.length === 1) return `<div class="media light photo">${imgTag(imgs[0], alt, sizes, eager)}</div>`;
   if (imgs.length > 1) return `<div class="media light photo gallery" data-gallery>
-    <div class="g-track" tabindex="0" aria-label="${esc(alt)} photos">${imgs.map((f, i) => `<div class="g-slide">${imgTag(f, i ? `${alt}, photo ${i + 1}` : alt, sizes, eager && !i)}</div>`).join('')}</div>
+    <div class="g-track" tabindex="0" aria-label="${esc(alt)} photos">${imgs.map((f, i) => `<div class="g-slide${i ? ' real' : ''}">${imgTag(f, i ? `${alt}, photo ${i + 1}` : alt, sizes, eager && !i)}</div>`).join('')}</div>
     <button class="g-btn g-prev" type="button" aria-label="Previous photo">${ARROW('prev')}</button><button class="g-btn g-next" type="button" aria-label="Next photo">${ARROW('next')}</button>
     <div class="g-dots" aria-hidden="true">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>`;
-  return `<div class="media${light ? ' light' : ''}">${boatSvg(slug, hyp)}<div class="water"></div><span class="slot">Photo: ${esc(alt)}</span></div>`;
+  return `<div class="media${light ? ' light' : ''}">${boatSvg(slug, hyp)}<div class="water"></div></div>`;
 }
 const familyImage = (slug) => { const f = findImg(slug); return f ? `/images/${f.replace(/\.(\w+)$/, imgExists(f.replace(/\.(\w+)$/, '-sm.$1')) ? '-sm.$1' : '.$1')}` : null; };
 // Real water video behind the home hero, with a dark gradient so text stays readable.
@@ -57,6 +63,13 @@ function heroVideo() {
 const LOGO = `<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M63 15.1 A30 20 0 1 0 63 40.9" fill="none" stroke="#0E2F44" stroke-width="11" stroke-linecap="round"/><path d="M45 28 H66" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/></svg>`;
 const HEART = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9C1 8.4 3.2 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.8 0 6 3.9 4.3 7.5C19 16.6 12 21 12 21z"/></svg>`;
 
+// Activity and area cards: a real on-the-water photo from the first suitable range that has one, else its render.
+const withImg = (slugs) => slugs.find((k) => findImg(k)) || slugs[0];
+function sceneMedia(slugs, alt, eager = false) {
+  const k = withImg(slugs); const real = extras(k)[0];
+  if (!real) return media(k, alt, true, false, eager);
+  return `<div class="media photo scene">${imgTag(real, alt, '(min-width:1024px) 400px, 100vw', eager)}</div>`;
+}
 // Home hero: the range cut-outs take turns floating on the water, each with a link to its range.
 function heroRotor() {
   const order = ['stinger', 'sniper', 'raptor', 'assault', 'cadet', 'paddleboard'].filter((k) => FAM[k] && findImg(k));
@@ -88,15 +101,15 @@ function modelCard(m) {
   const c = ctaFor(m);
   const chips = [m.length && `${m.length} m long`, m.people && `Up to ${m.people} people`, m.weight && `${m.weight} kg`].filter(Boolean);
   return `<article class="card">
-  <div style="position:relative">${media(findImg(slugOf(m.fullName)) ? slugOf(m.fullName) : m.family, m.fullName, true, m.variant === 'Hypalon')}
+  <div style="position:relative"><a href="${modelUrl(m)}" aria-label="${esc(m.fullName)} details" tabindex="-1">${media(findImg(slugOf(m.fullName)) ? slugOf(m.fullName) : m.family, m.fullName, true, m.variant === 'Hypalon')}</a>
     <span class="badge ${m.status}" style="position:absolute;left:10px;bottom:10px;z-index:3">${STATUS[m.status]}</span>
     <button class="fav" type="button" data-fav="${m.sku}" aria-pressed="false" aria-label="Save ${esc(m.fullName)}">${HEART}</button></div>
   <div class="card-body">
-    <h3>${esc(m.name)} <span class="muted small" style="font-family:var(--body);font-weight:500">${esc(m.variant)}</span></h3>
+    <h3><a class="card-link" href="${modelUrl(m)}">${esc(m.name)} <span class="muted small" style="font-family:var(--body);font-weight:500">${esc(m.variant)}</span></a></h3>
     <div class="row">${chips.map((x) => `<span class="chip">${x}</span>`).join('')}</div>
     <div style="margin-top:auto"><div class="price">${money(m.price)}</div>${m.price ? '<div class="price-note">incl. GST · delivery quoted to your postcode</div>' : ''}</div>
     <a class="btn btn-primary btn-block" href="${c.href}">${esc(c.label)}</a>
-    <button class="link-btn" type="button" data-compare="${m.sku}">+ Compare</button>
+    <div class="row" style="justify-content:center;gap:18px"><a class="link-btn" href="${modelUrl(m)}">Details &amp; photos</a><button class="link-btn" type="button" data-compare="${m.sku}">+ Compare</button></div>
   </div></article>`;
 }
 
@@ -298,7 +311,7 @@ page('/', {
 
 <section class="section sand" id="uses"><div class="wrap">
   <div class="head"><h2>Shop inflatable boats by activity</h2><p class="lead">Pick what sounds like you. We'll show you the boats that suit it best, and why.</p></div>
-  <div class="grid c3">${data.uses.map((u) => `<article class="card">${media(u.families[0], u.title)}<div class="card-body"><h3 style="font-size:24px">${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><ul class="ticks-list">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row" style="margin-top:auto"><span class="muted small">Best boats:</span>${u.families.map((s) => `<span class="chip">${FAM[s].name}</span>`).join('')}</div><a class="btn btn-primary btn-block" href="/uses/${u.slug}/">See boats for ${esc(u.title.toLowerCase())}</a></div></article>`).join('')}
+  <div class="grid c3">${data.uses.map((u) => `<article class="card">${sceneMedia(u.families, u.title)}<div class="card-body"><h3 style="font-size:24px">${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><ul class="ticks-list">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row" style="margin-top:auto"><span class="muted small">Best boats:</span>${u.families.map((s) => `<span class="chip">${FAM[s].name}</span>`).join('')}</div><a class="btn btn-primary btn-block" href="/uses/${u.slug}/">See boats for ${esc(u.title.toLowerCase())}</a></div></article>`).join('')}
   <div class="card" style="background:var(--deep);color:#fff;border:0"><div class="card-body" style="justify-content:center"><h3 style="font-size:24px">Something else in mind?</h3><p style="color:#D5DEE3">Diving, dog trips, a work boat, a houseboat tender… tell us and we'll suggest the right boat.</p><a class="btn btn-primary" href="/contact/?topic=callback">Talk to a boat expert</a></div></div></div>
 </div></section>
 
@@ -378,7 +391,7 @@ page('/boats/', {
 <section class="section" id="all"><div class="wrap">
   <div class="head"><h2>Every size and price</h2><p class="lead">Prices include GST and exclude delivery. <label class="row small" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="only-stock"> In stock only</label></p></div>
   <div class="table-wrap"><table class="t" id="all-table"><thead><tr><th>Boat</th><th>Tubes / floor</th><th>Length</th><th>People</th><th>Weight</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
-  ${ALL.map((m) => { const c = ctaFor(m); return `<tr data-status="${m.status}"><td><a href="/boats/${m.family}/"><strong>${esc(m.name)}</strong></a></td><td>${esc(m.variant)}</td><td>${m.length ?? '–'} m</td><td>${m.people ?? 'Ask us'}</td><td>${m.weight ? m.weight + ' kg' : '–'}</td><td><strong>${money(m.price)}</strong></td><td><span class="badge ${m.status}">${STATUS[m.status]}</span></td><td><a href="${c.href}">${m.status === 'coming_soon' ? 'Register' : m.status === 'in_stock' ? 'Book' : 'Pre-book'}</a></td></tr>`; }).join('')}
+  ${ALL.map((m) => { const c = ctaFor(m); return `<tr data-status="${m.status}"><td><a href="${modelUrl(m)}"><strong>${esc(m.name)}</strong></a></td><td>${esc(m.variant)}</td><td>${m.length ?? '–'} m</td><td>${m.people ?? 'Ask us'}</td><td>${m.weight ? m.weight + ' kg' : '–'}</td><td><strong>${money(m.price)}</strong></td><td><span class="badge ${m.status}">${STATUS[m.status]}</span></td><td><a href="${c.href}">${m.status === 'coming_soon' ? 'Register' : m.status === 'in_stock' ? 'Book' : 'Pre-book'}</a></td></tr>`; }).join('')}
   </tbody></table></div>
 </div></section>`,
 });
@@ -407,7 +420,7 @@ for (const f of data.families) {
 <section class="section sand" id="sizes"><div class="wrap">
   <div class="head"><h2>Choose your size</h2><p class="lead">Bigger boats carry more people and take a bigger engine. Prices include GST and exclude delivery.</p></div>
   ${vTabs}
-  ${f.models.filter((m) => m.price).length > 1 ? `<div class="sizer card" id="sizer" data-family="${f.slug}"><div class="card-body"><p class="muted small">Slide to compare sizes</p><div class="sizer-stage"><div class="sizer-boat" id="sizer-boat">${boatSvg(f.slug)}</div></div><label class="sr" for="sizer-range">Boat size</label><input type="range" id="sizer-range" min="0" max="1" value="0"><div class="sizer-ticks" id="sizer-ticks"></div><div class="spec" id="sizer-spec"></div><div class="row"><span class="price" id="sizer-price"></span><span class="price-note">incl. GST · excl. delivery</span></div><div class="row"><a class="btn btn-primary" id="sizer-cta" href="#">Book</a><button class="link-btn" type="button" id="sizer-save">♡ Save</button></div></div></div>` : ''}
+  ${f.models.filter((m) => m.price).length > 1 ? `<div class="sizer card" id="sizer" data-family="${f.slug}"><div class="card-body"><p class="muted small">Slide to compare sizes</p><div class="sizer-stage"><div class="sizer-frame"><div class="sizer-boat" id="sizer-boat">${findImg(f.slug) ? imgTag(findImg(f.slug), '', '400px') : boatSvg(f.slug)}</div></div></div><label class="sr" for="sizer-range">Boat size</label><input type="range" id="sizer-range" min="0" max="1" value="0"><div class="sizer-ticks" id="sizer-ticks"></div><div class="spec" id="sizer-spec"></div><div class="row"><span class="price" id="sizer-price"></span><span class="price-note">incl. GST · excl. delivery</span></div><div class="row"><a class="btn btn-primary" id="sizer-cta" href="#">Book</a><button class="link-btn" type="button" id="sizer-save">♡ Save</button></div></div></div>` : ''}
   <div class="grid c3" id="model-grid">${f.models.map((m) => `<div data-v="${esc(m.variant)}">${modelCard(m)}</div>`).join('')}</div>
 </div></section>
 
@@ -418,11 +431,80 @@ ${f.guides.length ? `<section class="section"><div class="wrap"><div class="head
 <section class="section sand"><div class="wrap">
   <div class="head"><h2>Full specifications</h2></div>
   <div class="table-wrap"><table class="t"><thead><tr><th>Model</th><th>Version</th><th>Price</th><th>Length × width</th><th>Weight</th><th>People</th><th>Max load</th><th>Max engine</th><th>Engine shaft</th></tr></thead><tbody>
-  ${f.models.map((m) => `<tr><td><strong>${esc(m.name)}</strong></td><td>${esc(m.variant)}</td><td>${money(m.price)}</td><td>${m.length ?? '–'}${m.width ? ' × ' + m.width : ''} m</td><td>${m.weight ? m.weight + ' kg' : 'TBC'}</td><td>${m.people ?? 'TBC'}</td><td>${m.maxLoad ? m.maxLoad + ' kg' : 'TBC'}</td><td>${m.maxHp ? m.maxHp + ' hp' : 'TBC'}</td><td>${m.shaft ?? '–'}</td></tr>`).join('')}
+  ${f.models.map((m) => `<tr><td><a href="${modelUrl(m)}"><strong>${esc(m.name)}</strong></a></td><td>${esc(m.variant)}</td><td>${money(m.price)}</td><td>${m.length ?? '–'}${m.width ? ' × ' + m.width : ''} m</td><td>${m.weight ? m.weight + ' kg' : 'TBC'}</td><td>${m.people ?? 'TBC'}</td><td>${m.maxLoad ? m.maxLoad + ' kg' : 'TBC'}</td><td>${m.maxHp ? m.maxHp + ' hp' : 'TBC'}</td><td>${m.shaft ?? '–'}</td></tr>`).join('')}
   </tbody></table></div>
   <p class="muted small" style="margin-top:10px">Never fit an engine bigger than the max engine size. Specs from our current price list; please confirm before you buy.</p>
 </div></section>`,
   });
+}
+
+// One page per boat: photos (render + real), specs, price, book, sibling sizes and versions.
+const statusText = { in_stock: 'In stock now', made_to_order: 'Made to order', coming_soon: 'Coming soon' };
+function bigGallery(m) {
+  const imgs = modelPhotos(m);
+  if (imgs.length < 2) return '';
+  return `<div class="pg" data-pg>
+    <div class="media light photo gallery pg-main" data-gallery>
+      <div class="g-track" tabindex="0" aria-label="${esc(m.fullName)} photos">${imgs.map((f, i) => `<div class="g-slide${i ? ' real' : ''}"><button type="button" class="pg-zoom" data-zoom="/images/${f}" aria-label="Enlarge photo ${i + 1}">${imgTag(f, i ? `${m.fullName}, real photo ${i}` : m.fullName, '(min-width:1024px) 760px, 100vw', !i)}</button></div>`).join('')}</div>
+      ${imgs.length > 1 ? `<button class="g-btn g-prev" type="button" aria-label="Previous photo">${ARROW('prev')}</button><button class="g-btn g-next" type="button" aria-label="Next photo">${ARROW('next')}</button><div class="g-dots" aria-hidden="true">${imgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+    </div>
+    ${imgs.length > 1 ? `<div class="pg-thumbs">${imgs.map((f, i) => `<button type="button" data-go="${i}"${i ? '' : ' class="on"'} aria-label="Photo ${i + 1}"><img src="/images/${f.replace(/\.(\w+)$/, imgExists(f.replace(/\.(\w+)$/, '-sm.$1')) ? '-sm.$1' : '.$1')}" alt="" loading="lazy"></button>`).join('')}</div>
+    <p class="muted small" style="text-align:center;margin-top:8px">${imgs.length - 1} real photo${imgs.length > 2 ? 's' : ''} · tap any photo to enlarge</p>` : ''}
+  </div>`;
+}
+const modelSchema = (m) => ({
+  '@context': 'https://schema.org', '@type': 'Product', name: `GC ${m.fullName}`, sku: m.sku,
+  description: `${m.fullName} ${SEO[m.family].type.toLowerCase()}. ${FAM[m.family].intro}`,
+  brand: { '@type': 'Brand', name: site.name }, category: SEO[m.family].type, url: `${site.url}${modelUrl(m)}`,
+  image: modelPhotos(m).slice(0, 4).map((f) => `${site.url}/images/${f}`),
+  ...(m.price ? { offers: { '@type': 'Offer', priceCurrency: 'AUD', price: m.price, url: `${site.url}${modelUrl(m)}`, availability: m.status === 'in_stock' ? 'https://schema.org/InStock' : m.status === 'coming_soon' ? 'https://schema.org/PreOrder' : 'https://schema.org/BackOrder', seller: { '@id': `${site.url}/#business` } } } : {}),
+});
+for (const f of data.families) {
+  for (const m of f.models) {
+    const c = ctaFor(m);
+    const same = f.models.filter((x) => x.variant === m.variant);
+    const twin = f.models.find((x) => x.size === m.size && x.variant !== m.variant);
+    const specs = [['Length', m.length && `${m.length} m`], ['Width', m.width && `${m.width} m`], ['Weight', m.weight && `${m.weight} kg`], ['People', m.people && `Up to ${m.people}`], ['Max load', m.maxLoad && `${m.maxLoad} kg`], ['Max engine', m.maxHp && `${m.maxHp} hp`], ['Engine shaft', m.shaft], ['Tubes / floor', m.variant]].filter(([, v]) => v);
+    const chips = [m.length && `${m.length} m long`, m.people && `Up to ${m.people} people`, m.weight && `${m.weight} kg`, m.maxHp && `Up to ${m.maxHp} hp`].filter(Boolean);
+    page(modelUrl(m), {
+      title: `${m.fullName} ${SEO[f.slug].kw.replace(/^\w/, (x) => x.toUpperCase())}${m.price ? ` | ${money(m.price)}` : ''}`,
+      desc: `GC ${m.fullName}: ${chips.join(', ')}. ${m.price ? `${money(m.price)} incl. GST, excl. delivery. ` : ''}${statusText[m.status]}. Best for ${f.best}. Payment plans and delivery Australia-wide.`,
+      schema: [modelSchema(m)],
+      body: `<section class="hero model-hero"><div class="wrap">
+  <div class="stack" style="gap:16px">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/boats/">Boats</a> › <a href="/boats/${f.slug}/">${esc(f.name)}</a> › <span>${esc(m.fullName)}</span></nav>
+    <span class="eyebrow">${esc(SEO[f.slug].type)}</span>
+    <h1>${esc(m.fullName)}</h1>
+    <div class="row"><span class="badge ${m.status}">${STATUS[m.status]}</span>${chips.map((x) => `<span class="chip chip-dark">${x}</span>`).join('')}</div>
+    <p class="lead">Best for ${esc(f.best)}.</p>
+    <div><div class="price" style="color:#fff">${money(m.price)}</div>${m.price ? '<div class="price-note" style="color:#CFE3EC">incl. GST · excl. delivery · <a href="/payment-plans/" style="color:#FFB07F">payment plans available</a></div>' : ''}</div>
+    <div class="row"><a class="btn btn-primary" href="${c.href}">${esc(c.label)}</a><a class="btn btn-ghost" href="/contact/?topic=callback&boat=${encodeURIComponent(m.fullName)}">Talk to a boat expert</a></div>
+    <div class="row" style="gap:18px"><button class="link-btn link-light" type="button" data-fav="${m.sku}" aria-pressed="false">♡ Save this boat</button><button class="link-btn link-light" type="button" data-compare="${m.sku}">+ Compare</button><a class="link-btn link-light" href="/delivery/">Delivery quote</a></div>
+  </div>
+  <div>${media(findImg(modelSlug(m)) ? modelSlug(m) : f.slug, m.fullName, false, m.variant === 'Hypalon', true)}</div>
+</div></section>
+
+<section class="section"><div class="wrap model-main${modelPhotos(m).length < 2 ? ' no-photos' : ''}">
+  ${modelPhotos(m).length > 1 ? `<div><h2 style="margin-bottom:14px">Photos</h2>${bigGallery(m)}</div>` : ''}
+  <div class="stack" style="gap:18px">
+    <h2>Specifications</h2>
+    <dl class="specs">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+    ${m.maxHp ? `<p class="muted small">Never fit an engine bigger than ${m.maxHp} hp on this boat.</p>` : ''}
+    ${twin ? `<div class="info-card"><strong>Also available in ${esc(twin.variant)}</strong><p class="muted small" style="margin:4px 0 8px">${esc(f.variantNote || '')}</p><a class="btn btn-line btn-sm" href="${modelUrl(twin)}">See ${esc(twin.fullName)} · ${money(twin.price)}</a></div>` : ''}
+  </div>
+</div></section>
+
+<section class="section sand"><div class="wrap grid c2" style="gap:28px">
+  <div class="stack"><h2>Why people choose the ${esc(f.name)}</h2><p>${esc(f.intro)}</p><ul class="ticks-list">${f.whys.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${f.notFor ? `<p class="muted"><strong>Not the right fit for:</strong> ${esc(f.notFor)}</p>` : ''}</div>
+  <div class="info-card"><h3>What's included</h3><ul class="ticks-list">${f.included.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${f.options.length ? `<h3 style="margin-top:10px">Add-ons</h3><p class="muted">${f.options.map(esc).join(' · ')}</p>` : ''}</div>
+</div></section>
+
+${same.length > 1 ? `<section class="section"><div class="wrap"><div class="head"><h2>Other ${esc(f.name)} sizes</h2><p class="lead">Bigger boats carry more people and take a bigger engine.</p></div>
+  <div class="size-row">${same.map((x) => `<a class="size-pill${x.sku === m.sku ? ' on' : ''}" href="${modelUrl(x)}"${x.sku === m.sku ? ' aria-current="page"' : ''}><b>${x.length ? x.length + ' m' : esc(x.name)}</b><span>${esc(x.name)}</span><span>${money(x.price)}</span></a>`).join('')}</div></div></section>` : ''}
+
+<section class="section"><div class="wrap">${expertBand(`Is the ${m.fullName} right for you?`)}</div></section>`,
+    });
+  }
 }
 
 // Use-case pages
@@ -430,7 +512,7 @@ page('/uses/', {
   title: 'Inflatable Boats by Activity: Fishing, Family, Tenders, Camping',
   desc: 'Find the right inflatable boat for family days, fishing, getting ashore from your yacht, camping trips or water sports.',
   body: `<section class="section sand"><div class="wrap"><div class="head"><h1>Inflatable boats by activity</h1><p class="lead">Pick what sounds like you.</p></div>
-  <div class="grid c3">${data.uses.map((u) => `<a class="card" href="/uses/${u.slug}/" style="text-decoration:none;color:inherit">${media(u.families[0], u.title)}<div class="card-body"><h3>${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><strong style="color:var(--teal)">See boats →</strong></div></a>`).join('')}</div>
+  <div class="grid c3">${data.uses.map((u) => `<a class="card" href="/uses/${u.slug}/" style="text-decoration:none;color:inherit">${sceneMedia(u.families, u.title)}<div class="card-body"><h3>${esc(u.title)}</h3><p class="muted">${esc(u.d)}</p><strong style="color:var(--teal)">See boats →</strong></div></a>`).join('')}</div>
   <div style="margin-top:20px">${expertBand('Something else in mind?')}</div></div></section>`,
 });
 const USE_SEO = {
@@ -445,7 +527,7 @@ for (const u of data.uses) {
   page(`/uses/${u.slug}/`, {
     title: u.seoTitle,
     desc: `${u.d} The best GC inflatable boats for ${u.title.toLowerCase()}, and why.`,
-    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/uses/" style="color:#FFB07F;font-weight:600">← All activities</a><h1>${esc(u.h1)}</h1><p class="lead">${esc(u.d)}</p><ul class="ticks-list" style="color:#fff">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row"><a class="btn btn-primary" href="#picks">See our picks</a><a class="btn btn-ghost" href="/find-my-boat/">Help me choose</a></div></div><div>${media(u.families[0], u.title)}</div></div></section>
+    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/uses/" style="color:#FFB07F;font-weight:600">← All activities</a><h1>${esc(u.h1)}</h1><p class="lead">${esc(u.d)}</p><ul class="ticks-list" style="color:#fff">${u.w.map((w) => `<li>${esc(w)}</li>`).join('')}</ul><div class="row"><a class="btn btn-primary" href="#picks">See our picks</a><a class="btn btn-ghost" href="/find-my-boat/">Help me choose</a></div></div><div>${sceneMedia(u.families, u.title)}</div></div></section>
 <section class="section sand" id="picks"><div class="wrap"><div class="head"><h2>Our top picks</h2><p class="lead">The sizes most people choose for this.</p></div><div class="grid c3">${u.picks.map((s) => BY_SKU[s]).filter(Boolean).map(modelCard).join('')}</div></div></section>
 <section class="section"><div class="wrap"><div class="head"><h2>The best ranges for ${esc(u.title.toLowerCase())}</h2></div><div class="stack" style="gap:16px">${u.families.map((s) => familyCard(FAM[s])).join('')}</div><div style="margin-top:20px">${expertBand()}</div></div></section>`,
   });
@@ -588,7 +670,7 @@ for (const l of LOC.places) {
     title: `Inflatable Boats ${l.city} | RIBs & Dinghies for Sale`,
     desc: `Inflatable boats, RIBs and dinghies for ${l.city}. ${l.home ? 'Showroom at Runaway Bay.' : 'Delivered to your door.'} Best boats for ${l.waters.slice(0, 2).map((w) => w[0]).join(' and ')}. From $1,765.`,
     schema,
-    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/inflatable-boats/" style="color:#FFB07F;font-weight:600">← All areas</a><span class="eyebrow">${esc(l.city)}, ${l.state}</span><h1>Inflatable boats ${esc(l.city)}</h1><p class="lead">${esc(l.intro)}</p><div class="row"><a class="btn btn-primary" href="#picks">Best boats for ${esc(l.city)}</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div></div><div>${media(FAM[BY_SKU[l.picks[0]].family].slug, `${BY_SKU[l.picks[0]].fullName} in ${l.city}`)}</div></div></section>
+    body: `<section class="hero"><div class="wrap"><div class="stack" style="gap:18px"><a href="/inflatable-boats/" style="color:#FFB07F;font-weight:600">← All areas</a><span class="eyebrow">${esc(l.city)}, ${l.state}</span><h1>Inflatable boats ${esc(l.city)}</h1><p class="lead">${esc(l.intro)}</p><div class="row"><a class="btn btn-primary" href="#picks">Best boats for ${esc(l.city)}</a><a class="btn btn-ghost" href="/contact/?topic=callback">Talk to a boat expert</a></div></div><div>${media(withImg(l.picks.map((k) => BY_SKU[k].family)), `Inflatable boat for ${l.city}`, false, false, true)}</div></div></section>
 <section class="section"><div class="wrap grid c2" style="gap:28px">
   <div class="stack"><h2>Where to take your inflatable boat around ${esc(l.city)}</h2><ul class="ticks-list" style="font-size:17px">${l.waters.map(([n, d]) => `<li><strong>${esc(n)}:</strong> ${esc(d)}</li>`).join('')}</ul></div>
   <div class="info-card"><h3>Local tip</h3><p class="muted">${esc(l.tip)}</p><h3 style="margin-top:10px">Getting your boat</h3><p class="muted">${esc(l.getting)}</p><h3 style="margin-top:10px">Rules in ${l.state}</h3><p class="muted">Boat licence and registration rules are set by ${esc(auth)}. Check before you head out.</p></div>
@@ -642,7 +724,7 @@ copyDir(path.join(ROOT, 'src/images'), path.join(DIST, 'images'));
 copyDir(path.join(ROOT, 'src/admin'), path.join(DIST, 'admin'));
 copyDir(path.join(ROOT, 'src/videos'), path.join(DIST, 'videos'));
 fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
-fs.writeFileSync(path.join(DIST, 'data/boats.json'), JSON.stringify({ ...data, families: data.families.map((f) => ({ ...f, image: familyImage(f.slug) })) }));
+fs.writeFileSync(path.join(DIST, 'data/boats.json'), JSON.stringify({ ...data, families: data.families.map((f) => ({ ...f, image: familyImage(f.slug), models: f.models.map((m) => ({ ...m, url: modelUrl(m), image: modelThumb(m) })) })) }));
 const AI_BOTS = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'DuckDuckBot'];
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `# GC Inflatables: search engines and AI assistants are welcome.\n${AI_BOTS.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /thank-you/\n\nSitemap: ${site.url}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, `${site.indexNowKey}.txt`), site.indexNowKey);

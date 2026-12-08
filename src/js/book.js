@@ -17,7 +17,7 @@
     const title = preBook ? `Pre-book your ${m.name}` : `Book your ${m.name}`;
     document.title = title + ' | GC Inflatables';
     root.innerHTML = `
-      <a href="/boats/${m.family}/"><strong>← Back to ${esc(d.fam[m.family].name)}</strong></a>
+      <a href="${m.url}"><strong>← Back to ${esc(m.fullName)}</strong></a>
       <h1>${esc(title)}</h1>
       <div class="card"><div class="card-body">
         <div class="row" style="justify-content:space-between"><div><h2 style="font-size:24px">${esc(m.fullName)}</h2>
